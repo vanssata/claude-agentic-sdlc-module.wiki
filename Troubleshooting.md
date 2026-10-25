@@ -1,57 +1,79 @@
-[[Home]] · [[Installation and First Task]]
+[[Home]] · [[Hooks and Safety]] · [[Known Risks]]
 
 ## Hooks are installed but do nothing in Codex
 
-Open `/hooks` and verify that the registrations have been reviewed and trusted. Updated registrations can require another review. Until trusted, installation alone does not activate enforcement.
+Open `/hooks` and approve the entries. Codex runs no hook you have not trusted, and an upgrade that changes an entry needs approving again.
 
 ## The installer cannot detect a runtime
 
-Use an explicit target such as `./install.sh --target codex --dry-run` to inspect the proposed installation, then install for the intended runtime. Automatic mode stops when it cannot find one.
+It stops rather than guess. Name one: `./install.sh --target codex --dry-run`, then without `--dry-run`. `--target both` also covers a CLI that is not on this shell's `PATH`.
 
 ## My project still has old rules
 
-The runtime installation and repository copies are separate. Run `/project-update` inside that repository, then `/ai-status`. Check reported migration conflicts and policy changes. See [[Updates and Adoption]].
+Install and project update are separate. Run `/project-update` in the project, then `/ai-status`. See [[Updates and Adoption]].
 
-## A change is refused with SCOPE_CHANGE_REQUIRED
+## `/ai-status` says the project is behind, after `/project-update`
 
-The file is outside the current registered step. Review the requested change against the approved plan and use the supported workflow to amend the scope. Rewording the tool call does not resolve the mismatch.
+A migration is waiting: a conflict from a migration, or a deletion it proposed that nobody confirmed, holds `.ai/VERSION` where it is. Confirm the deletion with `--apply --confirm-delete NAME` in your own terminal, or resolve the conflict under `.ai/local/plugin-update/`.
 
-## A question is pending or the task cannot advance
+## An edit is refused with `SCOPE_CHANGE_REQUIRED`
 
-Read the question presented by the manager or recorded for the task. A subagent returns `QUESTIONS_NEEDED` when it lacks a decision; dependent stages wait for the human answer. Follow the task's answer and synchronisation instructions.
+The file is outside the current step. Say which file and why, and have that one step amended. Rewording the call does not resolve it.
 
-## The task was handed to the other runtime
+## `step-done` exits 6
 
-Use the receiving runtime and the resume command printed by the handoff. The transfer reserves ownership until the receiving runtime resumes. Do not repair ownership by manually editing state files.
+Either the step touched a file outside its own (`SCOPE_CHANGE_REQUIRED`) or outgrew the tier's diff budget. The step stays in progress; the way out is printed: `state.py step-split <id> --files "<the part that is its own step>"`.
 
-## There was no full plan for a small change
+## The tier went up mid-task
 
-The default solo profile uses direct work for T0/T1 and a short recorded plan for T2. Full planning and review begin at higher tiers. Check the project's risk policy and [[Workflows and Risk Tiers]] for the exact obligations.
+The real diff was re-scored and reached a higher `path_scopes` floor, for example `**/Payment/**`. A re-score only raises. Lowering it is a human decision, in your own terminal, with `--by`.
 
-## A check or end-to-end command is missing
+## The task will not advance: exit 4
 
-Review `.ai/policies/testing.md`. The project should identify scoped tests, the final verification command and the end-to-end command. If no end-to-end suite exists, record `e2e_command: none` explicitly. An unknown or unavailable check is not a passing result.
+A question is pending. Nine commands (`stage`, `plan`, `step`, `step-done`, `remediate`, `approve`, `done`, `close`, `triage`) refuse until it is answered. Answer in the session, or fill `[Answer]:` in `questions.md` and run `state.py questions --sync`.
 
-## Tests failed and retry limits were reached
+## Exit 7 `RUNTIME_HANDOFF_PENDING`
 
-Read the recorded failure classification and logs. Fix related failures together within the configured limit. Once that limit is reached, a human decides the next action; repeated runs or weakened checks do not establish correctness.
+The task was handed to the other runtime. Resume it there with the printed command, or take it back with `state.py handoff --to <this runtime>`. Never repair ownership by editing state files.
+
+## Exit 6 `REVIEW_BUDGET`
+
+The task has used its two review passes. The next verdict is yours, in your own terminal: `state.py set review_status <value> --by "<name>"`.
+
+## `approve` does not work from the session
+
+By design. Paste the printed command into your own terminal, or answer gate question `G1` in `questions.md` and have the session run `questions --sync`.
+
+## There was no plan for a small change
+
+T0–T3 in `solo` run in direct mode: the plan is the files named in a line or a few. T4 is written in plan mode for you to approve. See [[Workflows and Risk Tiers]].
+
+## The review was skipped
+
+At T2–T3, `review-gate` found every sensor green and recorded `skipped_green`: the sensors were the review. A tool nobody wrote down counts as `unavailable`, which keeps the review.
+
+## A check or e2e command is missing
+
+Fill the three commands in `.ai/policies/testing.md`. With no e2e suite, write `e2e_command: none` explicitly.
+
+## Tests failed twice and the task stopped
+
+Two remediation rounds are the limit; the third is yours to decide. Read the classification `ai-tester` wrote — new regression, existing failure, environment. An existing failure is recorded, not fixed inside the task.
 
 ## The risk-tier mirror is stale
 
-The JSON policy changed without updating its Markdown mirror and hash. JSON remains authoritative. Have the maintainer refresh the mirror so the human-readable documentation matches it.
+`risk-tiers.json` changed without its Markdown mirror. JSON is authoritative; regenerate the mirror so the readable copy matches.
 
-## The cost estimate seems wrong
+## The cost seems wrong
 
-Token totals come from transcripts; monetary figures depend on pricing configuration. Check whether rates are marked verified. Estimated API-equivalent cost is not a subscription invoice.
+Tokens come from transcripts; money from the pricing data, which marks each rate as verified or not. Run `/usage-report --no-cache` to rule out the parse cache.
 
-## I need to verify the module itself
-
-From the module checkout, its documented test entry point is:
+## Verify the module itself
 
 ```bash
 bash tests/run-all.sh
 ```
 
-This is the module's test suite. Application tasks use their own repository's verification commands.
+That is the plugin's own suite. Application tasks use their project's `testing.md`.
 
-Sources: [FAQ](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/faq.md), [Hook reference](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md), [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md).
+Sources: [FAQ](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/faq.md), [Hooks](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md).
