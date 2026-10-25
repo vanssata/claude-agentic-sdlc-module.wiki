@@ -1,51 +1,68 @@
-[[Home]] · [[Hooks and Safety]]
+[[Home]] · [[Lifecycle]] · [[Hooks and Safety]]
 
-## Start with the kind of work
+Three separate choices shape a task: the **workflow** (what kind of work), the **tier** (what it reaches) and the **profile** (who runs each stage).
 
-`/ai-task <request>` selects a workflow. Workflow, risk tier and pipeline profile are separate choices.
+## Five workflows
+
+`/ai-task` classifies the request and says which and why; you can correct it.
 
 | Workflow | Main obligation |
 | --- | --- |
-| Feature | Add requested behaviour while identifying what must stay unchanged |
-| Bugfix | Reproduce the failure, establish its cause and make a bounded correction |
-| Refactoring | Characterise existing behaviour and verify that it is preserved |
-| Hotfix | Contain the incident with a minimal change and record follow-up work |
-| Investigation | Produce an evidence-backed answer without implementation |
+| Feature | Add the requested behaviour, and name what must stay unaffected |
+| Bugfix | Reproduce first: the failing test is written and **shown failing** before the fix |
+| Refactoring | Characterization tests first, one mechanical transformation per step, identical behaviour after. Shared code is T4 minimum, and the plan is always reviewed |
+| Hotfix | Production is broken now: stages get shorter, none disappears, urgency never lowers the tier |
+| Investigation | An evidence-backed answer, no implementation |
 
-A refactoring is separate from a feature change. Refactoring requires plan review regardless of tier. Urgency does not lower a hotfix's risk classification.
+A refactoring and a feature change are never mixed: `characterization test → refactor → verify identical behaviour → (a different task) feature change`.
 
-## Risk controls the gates
+## Seven tiers
 
-| Tier | Typical scope | Expected treatment |
+The tier is the **scope** of the change, never its size. A one-line payment change is T5; a new resource with five screens that changes no process is T3.
+
+| Tier | Covers | Plan | Review | Security | Human approval |
+| --- | --- | --- | --- | --- | --- |
+| T0 | documentation, comments | none — name the files | — | — | — |
+| T1 | formatting, a label, a template tweak | none — name the files | — | — | — |
+| T2 | an isolated screen or form, a new field, a small feature that changes no process | a few lines | the sensors; BALANCED model only on a red sensor | — | — |
+| T3 | CRUD and presentation: a new resource with its screens, a non-critical API extension | a few lines | the sensors; BALANCED model only on a red sensor | — | — |
+| T4 | shared domain behaviour and processes: orders, workflows, async, integrations, an additive migration, config | plan mode, **you approve** | STRONG, always | when auth or personal data | yes |
+| T5 | payments, accounting, tax, fiscal, auth, order state, customer data | STRONG planner + plan review | STRONG | yes | yes |
+| T6 | migration strategy, infrastructure, production architecture, destructive or data migrations | EXPERT | STRONG | yes | yes |
+
+Rules of classification:
+
+- When two tiers are arguable, take the higher. A project's own `examples` in `risk-tiers.json` win over the generic rows.
+- `path_scopes` set floors by path: a change into `config/`, a dependency manifest or a migration is T4 at least; `**/Payment/**` is T5.
+- The real diff is **re-scored** after every step. A re-score only raises; lowering a tier needs a human, in their own terminal, with `--by`.
+
+The machine-readable source is `.ai/policies/risk-tiers.json` in each project; `risk-tiers.md` is its readable mirror, and `/ai-status` says when the mirror is stale.
+
+## Two profiles
+
+`pipeline_profile` in `risk-tiers.json` decides who runs each stage. No stage is ever skipped; the profile only changes who does it.
+
+| Tier | `solo` (default) delegates | `team` delegates |
 | --- | --- | --- |
-| T0 | Documentation and comments without logic changes | Direct work |
-| T1 | Formatting or an isolated presentation change | Direct work with relevant verification |
-| T2 | An isolated feature with limited reach | Short plan, registered steps and review requirements |
-| T3 | Shared business behaviour, workflows, async processing | Full pipeline, plan review and human plan approval |
-| T4 | Payments, tax, auth, order state or customer data | T3 obligations plus security, rollback, monitoring and retry analysis |
-| T5 | Infrastructure, migration strategy or destructive schema changes | Expert planning, migration analysis and rehearsed rollback |
+| T0, T1 | nothing — direct mode, no state file | discovery, test |
+| T2, T3 | the review, on BALANCED, only on a red sensor | everything except implementation |
+| T4 | the review, on STRONG; you approve the plan in plan mode | everything except implementation |
+| T5 | plus the plan, its review, the security review, the release report | everything except implementation |
+| T6 | plus discovery and impact; the plan goes to `ai-expert` | everything except implementation |
 
-The exact gates come from the project's **`.ai/policies/risk-tiers.json`**. Its Markdown counterpart is a readable mirror. A tiny payment change can still be T4: risk follows the affected behaviour, not the line count. Agents may raise a tier; lowering it is a documented human decision.
+`solo` still delegates on a stated trigger (`delegate_anyway_when`): an unfamiliar area, an `UNKNOWN` the plan depends on, a non-obvious T4+ tier, output too long to read inline. A project can cap direct mode lower with `direct_mode_cap`.
 
-## Solo and team profiles
+## Verification, the same at every tier
 
-The default `solo` profile uses a direct path for T0–T2 and the full SDLC path from T3. T0/T1 avoid a task state file; T2 uses a short recorded plan. The `team` profile delegates more stages while retaining the same risk obligations.
+`.ai/policies/testing.md` holds three commands:
 
-For T2, the configured deterministic review gate can record `skipped_green` when every required sensor passes. An unavailable check is not a passing check. From T3, independent review remains required.
+1. **Scoped:** the tests a step names, run inside that step.
+2. **Verification:** the full suite, once, after the last step, to the end — no fail-fast.
+3. **E2E:** once, after a green suite. Skipped only when the change cannot reach a flow it covers, said in one line; never skipped at T5–T6.
 
-## Verification
-
-The project records its commands in `.ai/policies/testing.md`:
-
-1. Run tests named by each implementation step when that step changes the relevant code.
-2. Run the verification command after the final implementation step.
-3. Run the required end-to-end suite at the end of the task.
-
-A bugfix establishes a failing test first. Failures are classified and handled together within the configured retry limits. If no end-to-end suite exists, record that explicitly instead of leaving its command undefined.
+Every failure of the two end-of-task runs is classified and fixed as one batch. If the project has no e2e suite, write `e2e_command: none` rather than leaving it undefined: an unknown check is not a passing one.
 
 ## Larger ideas
-
-Use the documentation chain when the problem and design need agreement first:
 
 ```text
 /sdlc-intent <topic>
@@ -54,4 +71,4 @@ Use the documentation chain when the problem and design need agreement first:
 /ai-task build the plan in docs/sdlc/plans/<slug>.md
 ```
 
-Sources: [Workflows](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/workflows.md), [Risk tiers](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/risk-tiers.md), [Deterministic review gates](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md#risk-tiers).
+Sources: [Workflows](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/workflows.md), [Risk tiers](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/risk-tiers.md).
