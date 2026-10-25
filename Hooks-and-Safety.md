@@ -1,41 +1,54 @@
-[[Home]] · [[Troubleshooting]]
+[[Home]] · [[Known Risks]] · [[Troubleshooting]]
 
-## What the hooks enforce
+## What the hooks refuse
 
-| Hook | Scope | Purpose |
+| Hook | Runtimes | Where | Refuses |
+| --- | --- | --- | --- |
+| `ai-git-guard` | both | every repository | force push, remote branch delete, history rewrite, push or merge to a protected branch, `gh pr merge`, `--no-verify`, staging a secret, production deploy commands |
+| `ai-path-guard` | both | where `.ai/` exists | reading or writing `.env`, `secrets/`, keys, dumps, production logs; edits to the guards' own config, the task state, the journal, the questions file or the handoff; `state.py approve` from an agent session |
+| `ai-scope-guard` | both | during an implementation step | editing a file the approved step does not name — `SCOPE_CHANGE_REQUIRED` |
+| `cap-large-read.py` | Claude | every session | an unbounded `Read` over 4 000 lines or 250 KB; an explicit `limit` passes |
+
+And three that refuse nothing:
+
+| Hook | Runtimes | Does |
 | --- | --- | --- |
-| `ai-git-guard` | All repositories | Reject selected dangerous Git, secret-staging and deployment operations |
-| `ai-path-guard` | Repositories with `.ai/` | Protect sensitive paths, control state and policy files |
-| `ai-scope-guard` | Registered implementation steps | Limit edits to the current step's permitted files |
-| `runtime-gate.py` | Agent launches | Apply fallback behaviour and report runtime budget/quota conditions |
-| `context-guard.py` | Session lifecycle | Maintain session context and handoff information |
+| `context-guard.py` | both | warns from 80% of the compaction point and holds a prompt back once from 120%; before a compaction writes a snapshot of what to keep; on session start writes `session.json` and injects the handoff and pending questions |
+| `runtime-gate.py` | both | sends the top model's launches one tier down while it is rate-limited; asks before an EXPERT launch or a fan-out past the plan's budget; journals `model_fallback` and `missed_reroute` |
+| `project-scaffold.sh` | Claude | creates the `docs/sdlc/` and runtime layout on `/init` |
 
-Claude Code also has the large-read hook and the setup scaffold integration. Codex does not have the same hookable read surface; its large-read discipline is an instruction policy rather than equivalent mechanical enforcement.
+## What the path guard reads
 
-## Trust hooks after installation
+The path guard does not only look at file tools. In a Bash command it reads:
 
-In Codex, run `/hooks` and review and trust the registrations. A hook being present on disk does not mean it is running. Changed registrations may need renewed trust after an update.
+- the destinations of `cp`, `mv` and `install`, and the targets of `rm`, including a parent directory of a protected path;
+- the segments inside `sh -c`, `bash -c` and `eval`, including padded and quoted spellings, heredocs and multibyte blanks;
+- interpreter one-liners that mention `.ai/state/` or `.ai/reports/`.
 
-## Scope is part of the plan
+It does so within the hook timeout: long padded lines are bounded, and paths are resolved in batches. Each Codex `apply_patch` path — every `*** Add/Update/Delete File:` and `*** Move to:` — is checked separately, and one protected or out-of-scope file rejects the whole patch.
 
-A registered implementation step names allowed and forbidden files. An edit outside that scope is refused with `SCOPE_CHANGE_REQUIRED`. Stop and amend the task through the supported workflow rather than changing the command to evade the guard.
+## Trust the hooks in Codex
 
-A Codex `apply_patch` can touch several files. The guards inspect every relevant path; one protected or out-of-scope file rejects the patch as a whole.
+Open `/hooks` and approve the entries after **every** install that touches Codex. Codex keeps each approval as a hash of the entry; a changed entry is skipped until you approve it again.
 
-## Protected state and human approval
+## Scope is the plan, enforced
 
-Task state, questions, journals and handoffs influence later decisions, so agents must use the state tooling instead of rewriting these files directly. Project policy JSON and the guards' own configuration are also protected.
+An edit outside the current step is refused with `SCOPE_CHANGE_REQUIRED`. Stop, say which file is needed and why, and have the step amended. Rewording the call is not a fix; a guard's refusal is not a hint to rephrase.
 
-At a human approval gate, use the mechanism presented by the task. The documented routes include approval from the human's own terminal or the gate's answer mechanism tied to a recorded human turn. An agent cannot approve its own plan.
+## Approval and deletion are a human's
 
-## Limits of enforcement
+- `state.py approve` needs a terminal on stdin and refuses an agent-session marker; the path guard denies it too. It also refuses when no gate was ever requested.
+- `/project-update --confirm-delete` and `--adopt --cleanup` refuse while an agent-session marker (`CLAUDECODE`, Codex's `CODEX_*` variables) is in the environment — including a `!` shell started from the session.
+- Every approval and deletion is journalled with who, when and how (`via: terminal` or `via: unattended`).
 
-These hooks provide **defence in depth against ordinary mistakes**. They are not a sandbox or a complete security boundary. Rules depend on matching supported tool payloads and paths; several hooks fail open on errors, and tools outside the hook path are not covered.
+## Limits
 
-Use human review, appropriate runtime permissions and server-side branch protection alongside them. Do not assume a guard's silence proves an operation safe.
+The guards are **regex over a command line or a path**: defence in depth against the honest mistake, **not a sandbox**. A determined process can still read a file through an interpreter, build a command from variables, or use a tool that is not on the hook path. Several hooks fail open on error.
+
+The real backstops: production secrets off the developer machine, server-side branch protection, and a human reading every diff before merge. See [[Known Risks]].
 
 ## When a legitimate action is blocked
 
-Read the refusal and identify whether it concerns scope, a protected path or an operation. Correct the plan or ask the human maintainer to review the relevant policy. Keep exceptions narrow and documented; do not disable a guard to finish a task.
+Read the refusal: scope, a protected path, or an operation. Amend the plan, or ask the maintainer to review the policy. Keep exceptions narrow and written down; never disable a guard to finish a task.
 
-Sources: [Hook reference](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md), [Architecture](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md).
+Sources: [Hooks](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md), [Hook performance](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hook-performance.md).
