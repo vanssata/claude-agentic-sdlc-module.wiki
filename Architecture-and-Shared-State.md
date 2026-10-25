@@ -1,53 +1,64 @@
-[[Home]] · [[Workflows and Risk Tiers]]
+[[Home]] · [[Lifecycle]] · [[Updates and Adoption]]
 
-## One shared core, two runtime adapters
+## One provider-neutral core, two thin adapters
 
-Claude Code and Codex share the pipeline, risk tiers, workflow contracts, skills and repository knowledge. Runtime adapters determine where configuration lives, how agents are defined and how hooks are registered.
+`.ai/**`, the state machine, the risk tiers, the workflow contracts and the skill bodies are provider-neutral. The adapter is where files go, what an agent definition looks like, how hooks are registered and which model a tier resolves to.
 
-| Concern | Claude Code | Codex |
+| | Claude Code | Codex |
 | --- | --- | --- |
-| Install root | `~/.claude/` | `~/.codex/` |
-| Project entry point | `CLAUDE.md` | `AGENTS.md` |
-| Settings | `settings.json` | `config.toml` |
-| Agent definitions | Markdown with YAML frontmatter | TOML |
-| Hook registration | Settings hooks block | `hooks.json`, with user trust |
+| install root | `~/.claude/` | `~/.codex/` |
+| instruction file | `CLAUDE.md` | `AGENTS.md` |
+| settings | `settings.json` (deep-merged) | `config.toml` (six managed keys, comments kept) |
+| agents | `agents/*.md`, YAML frontmatter | `agents/*.toml`, rendered from the same prompts |
+| hooks | `settings.json` `hooks` block | `hooks.json`, each entry trusted by you |
+| edits arrive as | `Edit` / `Write`, one file | `apply_patch`, possibly many files |
 
-Both instruction files can point to **one** repository `.ai/` tree.
+A repository can carry both instruction files over **one** `.ai/` tree.
 
-## Repository layout
+## A project's `.ai/` tree
 
-| Path | Responsibility |
-| --- | --- |
-| `.ai/AGENTS.md` | Routes agents to the relevant repository policies |
-| `.ai/project/` | System knowledge, legacy behaviour and known risks |
-| `.ai/policies/` | Risk, testing, tooling and other constraints |
-| `.ai/agents/` | Project-specific role contracts |
-| `.ai/workflows/` | Feature, bugfix, refactoring, hotfix and investigation rules |
-| `.ai/templates/` | Task artifact templates |
-| `.ai/state/` | Current task and session state |
-| `.ai/reports/<task-id>/` | Task evidence and audit artifacts |
-| `docs/sdlc/` | Intent, specification, plans and project principles |
+```
+.ai/
+├── AGENTS.md          the router: one row per job → the policy that answers it
+├── VERSION            the tree's schema (currently 6)
+├── project/           what /ai-init learned — every line KNOWN FACT (file:line), INFERENCE, UNKNOWN or RISK
+├── policies/          risk-tiers.json · risk-tiers.md · path-guard.json · testing.md · coding.md · safety.md · security.md
+├── rules/<slug>.md    rules scoped to the directories they name, rendered into their instruction files
+├── state/             current.json · handoff.md · session.json
+└── reports/<task-id>/ events.jsonl · questions.md · sensors.json · tests-*.log · review-report.md · …
+```
 
-The main session manages the task and normally implements it. Separate agents are used when a stage needs another context or specialist reasoning.
+## The shared tree
 
-## Durable state and evidence
+Policies, agent contracts, workflows and templates that are the same in every project are **not copied** into it. They are installed once under `<home>/claude-agentic/ai/` and read from there; a file at the same path under `.ai/` is an **override** and stops receiving the plugin's changes.
 
-For stateful tasks, `.ai/state/current.json` records the stage, risk tier, current step, allowed scope and gate statuses. It is managed through the state tooling rather than edited directly.
+```bash
+~/.claude/claude-agentic/ai-path policies/model-routing.md   # prints the copy that applies
+```
 
-Supporting records have distinct purposes:
+What a project owns stays in the project: `project/`, `rules/`, `state/`, `reports/`, `VERSION`, `AGENTS.md`, the seven policies above, `docs/sdlc/` and the `CLAUDE.md` block. See [[Updates and Adoption]].
 
-- `handoff.md`: a compact summary for resuming work.
-- `session.json`: active runtime and human-turn information.
-- `events.jsonl`: the task event journal.
-- `questions.md`: decisions that need a human answer.
-- `sensors.json` and test logs: deterministic checks and verification evidence.
+## State is files, written by tools
 
-The default direct path for T0/T1 does not require the full state and report machinery. See [[Workflows and Risk Tiers]].
+| File | Written by | Holds |
+| --- | --- | --- |
+| `.ai/state/current.json` | `state.py`, `update.py` | the task: stage, step, allowed files, tier, approval |
+| `.ai/reports/<id>/events.jsonl` | `state.py` | the append-only journal, with the runtime that emitted each event |
+| `.ai/reports/<id>/questions.md` | `state.py` | open questions, each with an `[Answer]:` line you fill in |
+| `.ai/state/handoff.md` | `state.py`, rendered | thirty lines a session reads first |
+| `.ai/reports/<id>/sensors.json` | `state.py review-gate` | what each sensor measured, on which tree |
+| `.ai/reports/<id>/tests-<scope>-<n>.log` | `state.py test-run` | full test output, kept out of every context window |
+| `.ai/state/session.json` | `context-guard.py` | which runtime is driving, when you last took a turn |
+
+No model writes or reads these files; the path guard refuses an agent's edit to them. `/ai-status` and `/usage-report` read the journal at zero model cost. T0 and T1 keep no state at all: the commit is the record.
 
 ## Moving between runtimes
 
-The state tool supports `handoff --to codex` and `handoff --to claude`. It records the transfer and prints the receiving runtime's resume command; it does not launch that runtime itself. Until the receiving runtime resumes, other state changes are restricted.
+```bash
+state.py handoff --to codex          # or --to claude
+state.py handoff --to codex --for review   # ask the other vendor for a T5+ review
+```
 
-Use the generated handoff and resume instructions. A pending question must be answered before dependent stages continue. A handoff or another vendor's review does not grant human approval or erase the owning task's blockers.
+The handoff records the move and prints the command to resume there; it runs nothing. Until the other runtime resumes, a state change from anywhere else exits 7 `RUNTIME_HANDOFF_PENDING`. A cross-vendor review never clears the owner's own `blockers_open` and never grants approval. `init`, `quick` and `risk` may print a `preferred runtime:` line — advice only.
 
-Sources: [Architecture](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md), [Shared runtime and handoff reference](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md#one-module-two-runtimes).
+Sources: [Architecture](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md), [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md).
