@@ -60,10 +60,6 @@ W 3 → guarded   hints none · unknown none · light ≤2 · guarded 3–7 · f
 
 `start --batch --by` turns it on for one task, `--no-batch` off; `state.py batch off --by … --why …` returns a task to the standard budgets.
 
-## Old tiers → modes
-
-For report continuity only, the journal carries a `tier_set` label for one version: light → T2, guarded → T4, full → T5, full_irreversible → T6. It never decides a gate.
-
 ## Tuning
 
 Edit `.ai/policies/weight.json` between tasks (it is write-protected while a task is in flight): `domain.modules`, `customer_visible`, `hot_paths`, `needs_step`, `irreversible`, `irreversible_content`, `coverage.test_globs`. Then `state.py weight --mirror` and commit both. Full prose: [docs/weight.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/weight.md).
