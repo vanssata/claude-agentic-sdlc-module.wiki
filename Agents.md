@@ -1,36 +1,37 @@
-[[Home]] · [[Commands]] · [[Model Routing and Context]]
+# Agents
 
-The main session manages the task and implements it. Every other role is an agent with its own context window, a pinned tier and an output contract. Agents never ask you questions — they return `QUESTIONS_NEEDED` and stop — and never commit.
+Five agents, each a template under `agents/` that the installer renders with the plan's model and effort for its tier (`~/.claude/agents/*.md`; `~/.codex/agents/*.toml` with model, effort and `sandbox_mode = "read-only"` pinned). **None of them writes code: the main session implements.** Each exists for a job the session should not do in its own context — reading a lot, judging a lot, or arguing against the session's own work.
 
-## The roster
-
-| Agent | Tier | Role | Runs when |
+| Agent | Tier | Spawned by | Returns |
 | --- | --- | --- | --- |
-| `Explore` | FAST | finds files and code; returns `file:line` excerpts, never the file | a file is not found in a few `grep` calls, or is too large to open |
-| `log-reader` | FAST | reads logs, test output, CI output; returns the errors and a short diagnosis | output too long to read inline |
-| `ai-indexer` | FAST | file listings, symbol extraction, git-log summaries | before a discovery fan-out on a large area |
-| `ai-tester` | FAST | classifies a red run: pass, existing failure, new regression, environment, unknown | only when a test run is red |
-| `ai-discovery` | BALANCED | traces an area: implementation, callers, tests, configuration, hidden coupling; labelled facts with `file:line` | T6, or an area you say is unfamiliar |
-| `ai-context` | BALANCED | compresses discovery into the one task context every later agent reads | T5–T6 |
-| `ai-implementer` | BALANCED | one mechanical, pattern-copying plan step; answers `SCOPE_CHANGE_REQUIRED` rather than touch anything else | when you ask for it |
-| `ai-release` | BALANCED | assembles the release report from the task's files; adds no opinion | T5–T6 |
-| `ai-reviewer` | BALANCED at T2–T3, STRONG from T4 | adversarial review: unintended behaviour change, hidden coupling, races, idempotency, contract breaks, scope creep, weakened checks | T2–T3 only on a red sensor; always from T4 |
-| `ai-risk` | STRONG | assigns exactly one tier and names the trigger that decided it | T5–T6 |
-| `ai-planner` | STRONG | steps, files per step, compatibility, tests, migration impact, rollback, observability, risks | T5; at T4 only on a `delegate_anyway_when` trigger |
-| `ai-security` | STRONG | auth, secrets, personal and payment data, webhooks, injection, SSRF, IDOR, deserialization, dependencies, AI context safety | T5–T6, or any diff touching auth or personal data |
-| `architect` | STRONG; Fable 5.1 on Max | design questions outside a task, or in a repository without `.ai/` | on request |
-| `ai-expert` | EXPERT | last resort: T6 migration or infrastructure decisions, what STRONG could not settle | asks before it starts |
+| `Explore` | FAST, `low`; Read, Grep, Glob | any skill for a lookup, and for a file too large to open (`cap-large-read` points here) | paths with one line each, ≤ ~30 quoted lines, `file:line` |
+| `log-reader` | FAST, `low`; no Write/Edit | `/rr-build`, `/rr-build-all` for a long test log or CI output | the failing component, ≤ 30 raw lines, a root-cause hypothesis — every failure listed |
+| `ai-discovery` | BALANCED, `low`; read-only | `/rr-setup` (two in a light survey, six in a full one), `--audit`, `/rr-build` for a reader that must judge | `## FACTS` labelled KNOWN FACT / INFERENCE / UNKNOWN / RISK, `## OPEN QUESTIONS` |
+| `ai-reviewer` | BALANCED in guarded, STRONG in full (on Codex the file pins STRONG); ~40 / ~80 tool calls | `/rr-review` and `/rr-build-all`, one per pass; in light only on a red fact | `## FINDINGS` (BLOCKER, HIGH, MEDIUM, LOW, INFO with `file:line`, repro, `in_scope`), `## EXAMINED AND CLEAN`, `## VERDICT` |
+| `architect` | STRONG in `/rr-spec`; EXPERT on `fable[1m]` at `xhigh` on Max, `opus` `high` on Pro | `/rr-spec`, `/rr-plan` for a full-mode plan whose design is open | a design document with ≥ 2 alternatives and tradeoffs, and an ordered plan with a verification criterion per step |
 
-## Rules the roster follows
+Batch-build implementers and fixers are not plugin agents: `general-purpose` subagents on BALANCED (Claude Code) or an unnamed spawn (Codex), briefed with one step's files, tests and the `implementer.md` contract; none of them calls `state.py`.
 
-- **The session implements.** A subagent is sent for a separate context or a specialist stage, on a stated trigger — never because it exists.
-- **STRONG and EXPERT run one at a time,** only on a named trigger. Never a fleet on the top tier.
-- **A failed thinking task is never retried on a cheaper model.**
-- **Readers return excerpts, not files.** That is what keeps the session's context small.
-- **A review is a fresh context** that did not write the code, briefed with the tier.
+## Output contracts
 
-## Codex differences
+- **Facts carry a label and a location.** An inference is never written as a fact.
+- **A question comes back, never gets asked.** A subagent returns `## QUESTIONS_NEEDED` and stops; the session records it with `state.py ask --batch`.
+- **The reviewer is bounded.** It reads the diff and the files it touches, runs only named tests, stops at its cap and writes `not reached (budget)` rather than a clean bill.
+- **A verdict is recorded, not announced.** `state.py review --verdict … --tier … --report -` writes it into `task.md` §Review and the journal.
 
-Codex resolves an agent's own file ahead of a model asked for at spawn time, so escalation by `model:` would be ignored. The Codex roster therefore carries dedicated `ai-risk-strong`, `ai-planner-strong` and `ai-reviewer-balanced` agents, and `ai-expert-strong`, which the runtime gate reroutes `ai-expert` to while the EXPERT model is unavailable.
+## Escalation
 
-Sources: [Agents](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/agents.md), [agent templates](https://github.com/vanssata/claude-agentic-sdlc-module/tree/main/agents).
+```
+FAST → BALANCED → STRONG → EXPERT
+```
+
+One step at a time, on a named trigger written into the task record — never a fleet, never starting at EXPERT, never a failed reasoning task retried on a cheaper model. Three or more parallel agents run on FAST or BALANCED.
+
+- **STRONG triggers:** the review of a finished full-mode change; a full-mode plan whose design is open; root cause after a BALANCED diagnosis failed, or a bug in concurrency/retries/caching/data integrity; a costly reversible design choice with two viable options.
+- **EXPERT triggers:** STRONG could not settle it (`confidence: uncertain` or two contradicting STRONG results); an irreversible design with several viable options; the final check of a production-incident root cause.
+
+`runtime-gate` enforces the budget: an EXPERT launch past `expert.max_per_task` asks on Claude Code and explains on Codex.
+
+## What is never delegated
+
+The final synthesis, the plan, the weight, the test run and the release: `/rr-plan`, `state.py weight`, `state.py verify` and `/rr-ship` are the session's work.
