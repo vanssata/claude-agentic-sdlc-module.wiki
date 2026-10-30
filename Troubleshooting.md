@@ -13,7 +13,7 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 | `CONSENT_REQUIRED` | a `git commit`/`push` that was not your dialog pick | pick it in the dialog, or run it yourself |
 | `DECISION_PENDING` | a decision is open | answer the dialog, or settle it with the terminal command the message prints |
 | `RUNTIME_HANDOFF_PENDING` (exit 7) | the task was handed to the other runtime | resume it there, or `handoff --to claude` |
-| `old surface` | the task was started by a plugin older than 3.0 | finish it with that version, or `state.py close --abandon` |
+| `old surface` | the task was started by a plugin older than 3.0 | drop it with `state.py close --abandon` (see [[Upgrading to 3.0]]) |
 
 ## The pipeline did something unexpected
 
@@ -36,6 +36,5 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 - **The Codex guards do nothing.** Open `/hooks` and trust the entries; a changed entry loses its trust silently.
 - **A guarded review on Codex runs on Sol.** The `ai-reviewer` file pins STRONG there.
 - **The installer changed my Codex model from Astra to Sol.** By design: Sol is the session, Astra the EXPERT escalation; the old `config.toml` is under `backups/<date>/`.
-- **What do `/ai-task` and the other old names do?** Aliases for one version — see [[Commands]].
 
 More: [docs/faq.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/faq.md).
