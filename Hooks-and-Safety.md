@@ -1,54 +1,62 @@
-[[Home]] · [[Known Risks]] · [[Troubleshooting]]
+# Hooks and Safety
 
-## What the hooks refuse
-
-| Hook | Runtimes | Where | Refuses |
-| --- | --- | --- | --- |
-| `ai-git-guard` | both | every repository | force push, remote branch delete, history rewrite, push or merge to a protected branch, `gh pr merge`, `--no-verify`, staging a secret, production deploy commands |
-| `ai-path-guard` | both | where `.ai/` exists | reading or writing `.env`, `secrets/`, keys, dumps, production logs; edits to the guards' own config, the task state, the journal, the questions file or the handoff; `state.py approve` from an agent session |
-| `ai-scope-guard` | both | during an implementation step | editing a file the approved step does not name — `SCOPE_CHANGE_REQUIRED` |
-| `cap-large-read.py` | Claude | every session | an unbounded `Read` over 4 000 lines or 250 KB; an explicit `limit` passes |
-
-And three that refuse nothing:
+An instruction file asks; a hook refuses. In 3.0 the three shell guards became **one Python process**, `ai-guard.py`, run on every tool call.
 
 | Hook | Runtimes | Does |
 | --- | --- | --- |
-| `context-guard.py` | both | warns from 80% of the compaction point and holds a prompt back once from 120%; before a compaction writes a snapshot of what to keep; on session start writes `session.json` and injects the handoff and pending questions |
-| `runtime-gate.py` | both | sends the top model's launches one tier down while it is rate-limited; asks before an EXPERT launch or a fan-out past the plan's budget; journals `model_fallback` and `missed_reroute` |
-| `project-scaffold.sh` | Claude | creates the `docs/sdlc/` and runtime layout on `/init` |
+| `ai-guard.py` | both, `PreToolUse` on every tool | four checks in order — **decision**, **git**, **paths**, **scope**; the first refusal wins |
+| `cap-large-read.py` | Claude | refuses an unbounded `Read` over 4 000 lines or 250 KB |
+| `context-guard.py` | both | warns from 80% of the compaction point, snapshots before a compaction, injects the handoff at session start, checks plan drift |
+| `runtime-gate.py` | both | reroutes the top model during an outage or at 90% of the weekly limit; asks before an EXPERT launch past the budget |
+| `dialog-gate.py` | both | records your picks from the runtime's own dialog; holds the turn while a decision is open |
+| `project-scaffold.sh` | Claude, `Setup:init` | creates `docs/sdlc/` on `/init`; never overwrites |
+| `memory-pre-push.py` | git `pre-push` | validates the compact record before it travels |
 
-## What the path guard reads
+All hooks run with `python3 -I -S`, print nothing when they allow, and **fail open** on an internal error — except the git consent rule when the consent ledger cannot be read, and `state.py approve` from an agent, which fail closed. Codex's `apply_patch` is checked path by path; one refused path rejects the whole patch.
 
-The path guard does not only look at file tools. In a Bash command it reads:
+## Git check — every repository
 
-- the destinations of `cp`, `mv` and `install`, and the targets of `rm`, including a parent directory of a protected path;
-- the segments inside `sh -c`, `bash -c` and `eval`, including padded and quoted spellings, heredocs and multibyte blanks;
-- interpreter one-liners that mention `.ai/state/` or `.ai/reports/`.
+Refuses: staging a secret (`git add .` / `-A` are expanded first); force push (incl. `--force-with-lease`); remote branch delete; history rewrite (`filter-branch`, `filter-repo`, `push --mirror`); push to a protected branch (`main`, `master`, `production`, `prod`, `stable`, `release/*`, `hotfix/*`); merge or `reset --hard` on a protected branch, `gh pr merge`; `--no-verify`; production deploy commands (argocd, helm/kubectl on prod, terraform apply/destroy, fly, vercel, netlify, deployer, capistrano); `npm publish` and `npm version`.
 
-It does so within the hook timeout: long padded lines are bounded, and paths are resolved in batches. Each Codex `apply_patch` path — every `*** Add/Update/Delete File:` and `*** Move to:` — is checked separately, and one protected or out-of-scope file rejects the whole patch.
+**Consent.** With the dialog on, a `git commit` or `git push` runs only as the next live pick you made in the dialog, verbatim; anything else is `CONSENT_REQUIRED`. A pick never lifts the other rules.
 
-## Trust the hooks in Codex
+Configure in `~/.claude/hooks/ai-git-guard.json` (and the Codex copy): `protected_branches`, `deploy_patterns`, `sensitive_staging_patterns`, `allow_force_push_repos`, `allow_protected_push_repos`. Seeded once, never overwritten.
 
-Open `/hooks` and approve the entries after **every** install that touches Codex. Codex keeps each approval as a hash of the entry; a changed entry is skipped until you approve it again.
+## Path check — where `.ai/` exists
 
-## Scope is the plan, enforced
+| List | On | Examples |
+| --- | --- | --- |
+| `deny_patterns` — secrets | read **and** write | `.env` variants, `secrets/`, `credentials/`, `.ssh/`, keys, `*.pem`, `kubeconfig`, SQL/CSV dumps, production logs, `auth.json` |
+| `allow_patterns` | lifts a deny | `.env.example|dist|sample`, `migrations/*.sql`, `tests/*.sql`, `fixtures/*.sql|.csv` |
+| `protected_config_patterns` | write refused always | `.ai/state/`, `task.md`, `events.jsonl`, `.ai/policies/*.json`, `.ai/memory/`, the installed guards, `state.py` |
+| `task_protected_patterns` | write refused while a task is in flight | `.claude/settings*.json`, `.codex/config.toml`, `.ai/policies/`, the shared tree |
 
-An edit outside the current step is refused with `SCOPE_CHANGE_REQUIRED`. Stop, say which file is needed and why, and have the step amended. Rewording the call is not a fix; a guard's refusal is not a hint to rephrase.
+Symlinks are resolved; `sh -c` / `eval` segments and interpreter one-liners are scanned; overlong commands that name a guarded path are refused. A project adds `allow_patterns` in `.ai/policies/path-guard.json`; it cannot remove a shipped deny.
 
-## Approval and deletion are a human's
+**Human-only commands** (refused from an agent; pass as the dialog's pick or under `AI_UNATTENDED=1`): `state.py approve` while a task is in flight, `state.py profile set`, any `--by <name>` verdict with the dialog on, `update.py --apply --confirm-delete`.
 
-- `state.py approve` needs a terminal on stdin and refuses an agent-session marker; the path guard denies it too. It also refuses when no gate was ever requested.
-- `/project-update --confirm-delete` and `--adopt --cleanup` refuse while an agent-session marker (`CLAUDECODE`, Codex's `CODEX_*` variables) is in the environment — including a `!` shell started from the session.
-- Every approval and deletion is journalled with who, when and how (`via: terminal` or `via: unattended`).
+## Scope check — during an implementation step
 
-## Limits
+A write to a file the current step does not name is refused with `SCOPE_CHANGE_REQUIRED`. Never reword the write: widen the task with `state.py start --amend --files "+<path>" --why "…"` (journaled), or leave the file for its own task.
 
-The guards are **regex over a command line or a path**: defence in depth against the honest mistake, **not a sandbox**. A determined process can still read a file through an interpreter, build a command from variables, or use a tool that is not on the hook path. Several hooks fail open on error.
+## Decision check and the dialog
 
-The real backstops: production secrets off the developer machine, server-side branch protection, and a human reading every diff before merge. See [[Known Risks]].
+`state.py` opens a decision — the approval at close, a budget refusal, a guarded git command — in `.ai/state/decision.json`; the runtime's question tool (`AskUserQuestion` / `request_user_input`) shows it; `dialog-gate.py` records the pick in `consent.jsonl`. While a decision is open every other tool is refused with `DECISION_PENDING`. Switch: `.ai/policies/dialog.json` (`"enabled": false` turns it off; then the same decisions are commands in your own terminal).
 
-## When a legitimate action is blocked
+## context-guard and runtime-gate
 
-Read the refusal: scope, a protected path, or an operation. Amend the plan, or ask the maintainer to review the policy. Keep exceptions narrow and written down; never disable a guard to finish a task.
+- **context-guard**: warns once per 10k tokens from 80% of the compaction point; with `--context economy` it also holds a prompt once from 120%. `PreCompact` writes a snapshot that returns as "Session state before compaction"; `SessionStart` injects `handoff.md` and pending questions. `AI_CONTEXT_WARN_TOKENS` / `AI_CONTEXT_BLOCK_TOKENS` tune it.
+- **runtime-gate**: Fable → Opus (or EXPERT → STRONG on Codex) during an outage, held for a TTL; from 90% weekly usage every Fable launch goes to Opus. `runtime-gate.py status | clear | quota --json`. Every reroute is journaled as `model_fallback`.
 
-Sources: [Hooks](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md), [Hook performance](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hook-performance.md).
+## What these guards are, and are not
+
+A guard is a regex over a command line or a path — a **tripwire for the honest mistake, not a security boundary**. The real backstops are server-side branch protection, secrets off the developer machine and human review of every diff. See [[Known Risks]].
+
+## Turning a rule off for one repository
+
+- git: `allow_force_push_repos` / `allow_protected_push_repos` in `ai-git-guard.json`;
+- paths: `allow_patterns` in `.ai/policies/path-guard.json`;
+- dialog: `"enabled": false` in `.ai/policies/dialog.json`;
+- scope: it is the plan — widen the task with `start --amend`.
+
+Every rule in full: [docs/hooks.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hooks.md).
