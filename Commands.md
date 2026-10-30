@@ -1,86 +1,46 @@
-[[Home]] · [[Lifecycle]] · [[Agents]]
+# Commands
 
-Ten commands, identical in Claude Code and Codex, grouped by when you reach for them. Each links to its `SKILL.md`, the contract the runtime follows.
+The same commands in Claude Code and Codex. Each is a skill under `<home>/skills/`; every one of them drives `state.py`, the deterministic state machine.
 
-## Set up — make the repository legible to an agent
+| Command | What it does | Writes |
+| --- | --- | --- |
+| `/rr-setup` | Scaffolds `docs/sdlc/` and `.ai/`, surveys the code into `.ai/project/` (light, or `--survey full`), proposes the Verification commands, the weight table's project entries and the constitution. Read-only towards application code. | `.ai/`, `docs/sdlc/`, the managed block |
+| `/rr-setup --update` | Brings a project's files up to the installed plugin: migrations, three-way merges, the managed block. Dry run first, then `--apply`. | project-owned files under `.ai/` |
+| `/rr-setup --adopt` | Moves a foreign AI-tool structure (Spec Kit, Kiro, Cursor, Copilot, AI-DLC, an oversized `CLAUDE.md`/`AGENTS.md`) — or the project's own toolbox — into this layout with nothing lost. | `docs/sdlc/`, `.ai/`, originals under `.ai/reports/adopt-<date>/` |
+| `/rr-setup --audit` | Scores the repository against the twelve plays of the AI-native SDLC. | `docs/ai-sdlc-adoption-plan.md` only |
+| `/rr-spec <idea>` | A one-question-at-a-time brainstorm recorded through `state.py` → `## Intent`, then requirements and design from `architect` on STRONG, checked against the constitution, ending with flagged concerns. Accepts an existing `docs/sdlc/intent/<slug>.md`. | `docs/sdlc/specs/<slug>.md` |
+| `/rr-plan <spec>` | The programme plan: files that change, order of work, risks, proof per requirement, rollback. | `docs/sdlc/plans/<slug>.md` |
+| `/rr-plan <task>` | Weighs one task (`state.py weight`), takes its mode, shapes the plan by the mode, collects every question, registers the task with `state.py start` and arms the scope guard. | `.ai/state/state.json`, `.ai/reports/<id>/` |
+| `/rr-build <request>` | Does the work of one task, or resumes it from the handoff; runs `/rr-plan` first when no task is in flight. Edits inside the task's files, each step's tests, the suite once to the end, failures as one batch. Hands over to `/rr-review` and `/rr-ship` by mode. | application code (in scope only) |
+| `/rr-build-all <plan>` | Runs a whole programme plan as one task: parallel implementers on BALANCED, one suite run, parallel fixers, review loop until it passes or the budget stops at the human. | application code |
+| `/rr-review` | One adversarial `ai-reviewer` pass at the mode's tier; records FINDINGS and VERDICT; in-scope BLOCKER/HIGH fixed as one batch. | `task.md` §Review (via `state.py`) |
+| `/rr-ship` | `state.py close` on the two facts; archives the task or, in full mode, requests your approval. Writes the commit message body and suggests the commit. Never merges or deploys. | the archived task |
+| `/rr-status` | Where the task stands in ≤ 20 lines; read-only, model-free. | nothing |
+| `/rr-status --cost` | Token usage and cost per task, session, model and tier from local Claude Code and Codex transcripts. | nothing |
 
-### `/ai-init`
+## `state.py` — the commands under the skills
 
-**Does:** surveys an existing production codebase and builds `.ai/` around it — knowledge base, policies, risk tiers, workflows, agent contracts — then writes `.ai/project/initial-assessment.md`. Writes the three test commands into `.ai/policies/testing.md`.
-**Use when:** before the first `/ai-task` in a repository.
-**Options:** `--survey light` (default: asks you, confirms with `grep`, two readers) · `--survey full` (six readers, for an unfamiliar codebase).
-**Never:** touches application code. Problems go to `known-risks.md`, not into a fix.
-[SKILL.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/ai-init/SKILL.md)
+Installed at `~/.claude/skills/ai-task/state.py` (or the Codex home). Skills call it; you call it for human-only acts.
 
-### `/ai-audit`
-
-**Does:** inventories your current AI configuration and scores it 0–3, with citations, against the twelve plays of the AI-native SDLC playbook; writes `docs/ai-sdlc-adoption-plan.md` with three phased adoption steps in dependency order, guardrail fixes and open questions.
-**Use when:** "audit our AI setup", "how mature is our agent workflow".
-**Writes:** that one file and nothing else.
-[SKILL.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/ai-audit/SKILL.md)
-
-### `/project-init`
-
-**Does:** scaffolds `docs/sdlc/` (intent, specs, plans, adr with templates), the runtime directory, `.gitignore` entries and an instruction-file skeleton, then fills it from the codebase.
-**Use when:** you want the SDLC layout without the agentic pipeline.
-**Options:** `--runtime auto|claude|codex|gemini|junie|both` or a comma list. Gemini and Junie get the rendered project stub only.
-[SKILL.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/project-init/SKILL.md)
-
-### `/project-update`
-
-**Does:** brings a project's claude-agentic files up to date with the installed plugin. Untouched files are replaced, edited Markdown is three-way merged, JSON policies are merged key by key, real conflicts are never overwritten. Runs schema migrations in order.
-**Use when:** after reinstalling the plugin, or when `/ai-status` says the project is behind.
-**Options:** dry run by default · `--apply` · `--adopt [--mode coexist]` to move Spec Kit, Kiro, Cursor, Copilot, AI-DLC or an oversized `CLAUDE.md`/`AGENTS.md` into this layout with no line lost.
-See [[Updates and Adoption]]. [SKILL.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/project-update/SKILL.md)
-
-## Define — agree what to build before any code
-
-### `/sdlc-intent <topic>`
-
-**Does:** a short, one-question-at-a-time brainstorm into `docs/sdlc/intent/<slug>.md`: problem, outcome, affected users and systems, constraints, open questions.
-**Use when:** starting a feature whose problem is not yet agreed.
-
-### `/sdlc-spec docs/sdlc/intent/<slug>.md`
-
-**Does:** a requirements and design spec in `docs/sdlc/specs/<slug>.md` that applies the project's conventions and principles (`C<n>` from `docs/sdlc/constitution.md`) as policy, ending with explicitly flagged concerns.
-**Use when:** the intent is agreed and the design is not.
-
-### `/sdlc-plan docs/sdlc/specs/<slug>.md`
-
-**Does:** an ordered plan in `docs/sdlc/plans/<slug>.md`: files that change, order of work, risks, proof and rollback.
-**Use when:** the spec is agreed. Then: `/ai-task build the plan in docs/sdlc/plans/<slug>.md`.
-
-## Build — one change, with the gates its tier requires
-
-### `/ai-task <request>`
-
-**Does:** classifies the change into one of five workflows and one of seven tiers, runs it in direct mode (T0–T4) or through the full pipeline (T5–T6), verifies once to the end, reviews, and stops at your approval.
-**Use when:** every change in a repository that has `.ai/`.
-**Options:** `--resume` (from `.ai/state/current.json`) · `--abandon`.
-See [[Lifecycle]]. [SKILL.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/ai-task/SKILL.md)
-
-## Observe — where it stands and what it cost
-
-### `/ai-status`
-
-**Does:** which `.ai/` root governs this directory; the task's id, stage, next action, tier, step and allowed files; test, e2e, review and security status; open risks; what the always-loaded block costs; what each tier resolves to on this plan; the runtime gate and quota; whether the risk-tier mirror is stale or the project is behind.
-**Use when:** "where are we", "why did a guard fire here". Read-only.
-
-### `/usage-report`
-
-**Does:** tokens and cost per session, day, project, model and task, from local transcripts, for both runtimes, at zero model cost. `--task <id>` compares a task with its plan's token figure.
-**Use when:** "what did this cost", "which model spent the most", "how do the runtimes compare".
-**Options:** `--no-cache` to report without the incremental parse cache.
-
-## Which one?
-
-| You want to… | Run |
+| Group | Commands |
 | --- | --- |
-| start on an existing codebase | `/ai-init` |
-| know what your current AI setup is missing | `/ai-audit` |
-| change code | `/ai-task <request>` |
-| design something big first | `/sdlc-intent` → `/sdlc-spec` → `/sdlc-plan` → `/ai-task` |
-| pick up the plugin's new rules | `/project-update` |
-| bring a Cursor or Spec Kit setup in | `/project-update --adopt` |
-| know why a guard fired | `/ai-status` |
-| know what it cost | `/usage-report` |
+| task | `start` (`--amend`, `--mode … --by`, `--plan-file`, `--batch`, `--slug`), `step-done`, `steps`, `batch`, `verify`, `review`, `close` (`--abandon`) |
+| human gate | `approve` (`--by`, `--confirm <operation>`), `reject` |
+| measure / show | `weight` (`--files --goal --declare --json --long --mirror`), `status`, `handoff` (`--to codex` / `--to claude`), `profile` |
+| questions & dialog | `ask`, `answer`, `questions` (`--sync`), `decision show / settle / fallback`, `consent audit` |
+| record | `recall --files …`, `memory enable / search / show / risks / risk add / risk close` |
+
+Human-only (refused from an agent, allowed as the dialog's pick or in your terminal): `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on, `memory enable`, and `update.py --apply --confirm-delete …`.
+
+## Old names (aliases for one version)
+
+| 2.x | 3.0 |
+| --- | --- |
+| `/ai-init`, `/project-init` | `/rr-setup` |
+| `/project-update` | `/rr-setup --update` |
+| `/ai-audit` | `/rr-setup --audit` |
+| `/ai-task` | `/rr-build` |
+| `/ai-status` | `/rr-status` |
+| `/usage-report` | `/rr-status --cost` |
+| `/sdlc-intent`, `/sdlc-spec` | `/rr-spec` |
+| `/sdlc-plan` | `/rr-plan` |
