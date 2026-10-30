@@ -1,1 +1,1 @@
-claude-agentic 2.0.2 · documentation baseline: repository `main`, reviewed 25 October 2026 · [Report a problem](https://github.com/vanssata/claude-agentic-sdlc-module/issues) · MIT
+RiskRails (`riskrails`) 3.0.x · documentation baseline: v3.0.1, repository `main`, reviewed 30 October 2026 · [Report a problem](https://github.com/vanssata/claude-agentic-sdlc-module/issues) · MIT
