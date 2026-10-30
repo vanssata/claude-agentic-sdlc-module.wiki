@@ -38,7 +38,7 @@ Project-owned: `.ai/project/*.md`, `weight.json` + `weight.md`, `dialog.json`, `
 | 9 | `0009_state_file` | `.ai/state/current.json` → `state.json` |
 | 10 | `0010_dialog_switch` | creates `.ai/policies/dialog.json` with the dialog on — decide on it and amend constitution C5 if you keep it |
 
-Every machine of a team upgrades the plugin before a schema-10 project is committed; an older plugin refuses it with exit 2. The 2.x → 3.0 walkthrough is [[Upgrading to 3.0]].
+Every machine of a team upgrades the plugin before a schema-10 project is committed; an older plugin refuses it with exit 2. The upgrade steps are on [[Upgrading to 3.0]].
 
 ## Rollback
 
