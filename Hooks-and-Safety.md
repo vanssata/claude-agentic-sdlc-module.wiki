@@ -1,6 +1,23 @@
 # Hooks and Safety
 
-An instruction file asks; a hook refuses. In 3.0 the three shell guards became **one Python process**, `ai-guard.py`, run on every tool call.
+An instruction file asks; a hook refuses.
+
+## The guards (README)
+
+| Hook | Where | Does |
+| --- | --- | --- |
+| `ai-guard.py` — **git** | every repository, both runtimes | refuses force push, remote branch delete, history rewrite, push or merge to a protected branch, `gh pr merge`, `--no-verify`, staging a secret, production deploy commands, `npm publish`; a `git commit` or `push` that is not the dialog's pick |
+| `ai-guard.py` — **paths** | where `.ai/` exists | refuses reading or writing `.env`, `secrets/`, keys, dumps, production logs; writing the task state, the journal, `task.md`, the policies' JSON, the compact record, the installed guards; the human-only `state.py` and `update.py` commands from an agent |
+| `ai-guard.py` — **scope** | during an implementation step | refuses editing a file the step does not name, with `SCOPE_CHANGE_REQUIRED` |
+| `ai-guard.py` — **decision** | while a decision is open | holds every tool until the dialog is answered or settled in the terminal |
+| `cap-large-read.py` | Claude Code | refuses an unbounded `Read` over 4 000 lines or 250 KB; a `limit` within the budget passes |
+| `context-guard.py` | both | warns from 80% of the compaction point, snapshots before a compaction, injects the handoff at session start, checks plan drift |
+| `runtime-gate.py` | both | sends the top model's launches one tier down during an outage or at 90% of the weekly limit; asks before an EXPERT launch past the budget |
+| `dialog-gate.py` | both | records your picks from the runtime's dialog; holds the turn while a decision is open |
+
+Every path of a Codex `apply_patch` is checked on its own. The guards are regex over a command line or a path — a tripwire for the honest mistake, **not a security boundary**; the real backstops are branch protection, secrets off the developer machine and human review.
+
+## All hooks and their events
 
 | Hook | Runtimes | Does |
 | --- | --- | --- |
