@@ -22,7 +22,7 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 
 ## 2. Build — `/rr-build`
 
-- Resumes from `.ai/state/handoff.md` when a task is in flight.
+- Resumes from `.ai/state/handoff.md` when a task is in flight (`/rr-build --resume`).
 - The session implements, step by step, only inside the step's files. An edit elsewhere is refused with `SCOPE_CHANGE_REQUIRED` → `start --amend --files "+<path>" --why "…"`.
 - Each step runs its own tests (`verify --scope step --files a,b`); `step-done` measures what the step changed.
 - A **bugfix** shows its test failing first: `verify --scope step --files <test> --expect fail`.
@@ -39,7 +39,7 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 | guarded | one `ai-reviewer` pass on BALANCED |
 | full | one pass on STRONG; `focus: security` when domain = 2 |
 
-The reviewer assumes the implementation is wrong, is bounded (≈40 / ≈80 tool calls), and returns FINDINGS + VERDICT (`pass`, `pass_with_findings`, `blockers_open`). In-scope BLOCKER and HIGH are fixed as one batch and closed by a green verify or one scoped re-review; MEDIUM and LOW go into the record (`state.py memory risk add`).
+The reviewer assumes the implementation is wrong, is bounded (≈40 / ≈80 tool calls), and returns FINDINGS + VERDICT (`pass`, `pass_with_findings`, `blockers_open`). In-scope BLOCKER and HIGH are fixed as one batch and closed by a green verify or one scoped re-review; MEDIUM and LOW go into the record (`state.py memory risk add`). `/rr-review B1,H1` runs a scoped re-review of those findings only.
 
 ## 4. Ship — `/rr-ship`
 
@@ -52,6 +52,14 @@ Green and green in light mode closes the task. In **full** mode `close` records 
 
 `/rr-ship` writes the commit message body from `task.md` and suggests the commit. **No agent merges or deploys**; with the dialog on, the `git commit` / `git push` you pick runs once, verbatim.
 
+## The dialog
+
+With `.ai/policies/dialog.json` on (the default), the approval at close, a budget refusal and a guarded `git commit` or `git push` come to you as a question in the runtime's own dialog. The pick is recorded by a hook and the command runs once, verbatim; a command that is not the pick is refused as `CONSENT_REQUIRED`. Off, the same decisions are commands you run in your own terminal.
+
+## Abandoning a task
+
+`/rr-ship --abandon` (`state.py close --abandon`) drops the task in flight.
+
 ## A whole plan as one task — `/rr-build-all`
 
 ```
@@ -61,6 +69,10 @@ Green and green in light mode closes the task. In **full** mode `close` records 
 ```
 
 Every row becomes a step; ready rows go to parallel implementers on BALANCED (`after` serialises dependents); the suite runs once; parallel fixers take the failures as one batch; one review at the mode's tier; findings fixed; tests and review again until it passes. Batch budgets: three review rounds, eight suite runs, three parallel agents. After three failed reviews the next verdict is yours.
+
+## The record
+
+A closed task's who, what, how and why travel as a compact record: `state.py memory enable` (yours, in a terminal) switches a project to packages mode, in which `close` appends the task's entries to a per-developer batch under `.ai/memory/` and a pre-push hook validates them; `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget. Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
 
 ## Observe — `/rr-status`
 
