@@ -46,7 +46,7 @@ Installed at `<home>/skills/ai-task/state.py`. The skills call it; you call it f
 | hooks' channel | `event` (refuses the forgeable types) |
 | the compact record | `recall --files …`; `memory` `status`, `enable`, `disable`, `export`, `verify`, `show`, `search`, `risks`, `risk add`, `risk close`, `migrate`, `rebuild`, `cleanup`, `restore`, `pack`, `redact` |
 
-**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on and no pick covers it, `memory enable`, and `update.py --apply --confirm-delete …`.
+**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on and no pick covers it, and `update.py --apply --confirm-delete …`. `memory enable`, `disable`, `cleanup`, `pack`, `redact` and `migrate --move-logs` need the same human route: run from an agent they exit 5.
 
 **Exit codes you will meet:** 4 a question is pending · 5 rejected, held until the tree changes · 6 `SUITE_BUDGET` · 7 `RUNTIME_HANDOFF_PENDING`.
 
