@@ -10,7 +10,7 @@
 | risk tiers T0–T6 in `risk-tiers.json` | six axes → W → **light / guarded / full** in `.ai/policies/weight.json` |
 | `/ai-init`, `/ai-task`, `/ai-status`, `/ai-audit` | `/rr-setup`, `/rr-build`, `/rr-status`, `/rr-setup --audit` |
 | `/sdlc-intent`, `/sdlc-spec`, `/sdlc-plan` | `/rr-spec` (intent is part of the spec), `/rr-plan` |
-| `/project-init|update`, `/usage-report` | `/rr-setup`, `/rr-setup --update`, `/rr-status --cost` |
+| `/project-init`, `/project-update`, `/usage-report` | `/rr-setup`, `/rr-setup --update`, `/rr-status --cost` |
 | — | new: `/rr-review`, `/rr-ship`, `/rr-build-all` |
 | shell guards `ai-git-guard.sh`, `ai-path-guard.sh`, `ai-scope-guard.sh` | one `ai-guard.py`: decision → git → paths → scope |
 | `fable-gate.py`, `codex-model-gate.py` | `runtime-gate.py` |
