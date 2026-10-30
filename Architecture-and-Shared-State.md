@@ -1,64 +1,74 @@
-[[Home]] · [[Lifecycle]] · [[Updates and Adoption]]
+# Architecture and Shared State
 
-## One provider-neutral core, two thin adapters
+How the pieces fit: the installed home, a project's `.ai/`, the state, the two runtime adapters.
 
-`.ai/**`, the state machine, the risk tiers, the workflow contracts and the skill bodies are provider-neutral. The adapter is where files go, what an agent definition looks like, how hooks are registered and which model a tier resolves to.
-
-| | Claude Code | Codex |
-| --- | --- | --- |
-| install root | `~/.claude/` | `~/.codex/` |
-| instruction file | `CLAUDE.md` | `AGENTS.md` |
-| settings | `settings.json` (deep-merged) | `config.toml` (six managed keys, comments kept) |
-| agents | `agents/*.md`, YAML frontmatter | `agents/*.toml`, rendered from the same prompts |
-| hooks | `settings.json` `hooks` block | `hooks.json`, each entry trusted by you |
-| edits arrive as | `Edit` / `Write`, one file | `apply_patch`, possibly many files |
-
-A repository can carry both instruction files over **one** `.ai/` tree.
-
-## A project's `.ai/` tree
+## Three layers
 
 ```
-.ai/
-├── AGENTS.md          the router: one row per job → the policy that answers it
-├── VERSION            the tree's schema (currently 6)
-├── project/           what /ai-init learned — every line KNOWN FACT (file:line), INFERENCE, UNKNOWN or RISK
-├── policies/          risk-tiers.json · risk-tiers.md · path-guard.json · testing.md · coding.md · safety.md · security.md
-├── rules/<slug>.md    rules scoped to the directories they name, rendered into their instruction files
-├── state/             current.json · handoff.md · session.json
-└── reports/<task-id>/ events.jsonl · questions.md · sensors.json · tests-*.log · review-report.md · …
+~/.claude/  or  ~/.codex/               the installed home (npx riskrails)
+├── CLAUDE.md | AGENTS.md               the managed block: the rules an agent is unsafe without (≤ 2 560 B)
+├── settings.json | config.toml         model, effort, limits, hooks — from profiles/<plan>.json
+├── agents/                             Explore, log-reader, ai-discovery, ai-reviewer, architect — tier baked in
+├── hooks/                              ai-guard.py + guard/, cap-large-read, context-guard, runtime-gate, dialog-gate, …
+├── skills/                             rr-setup, rr-spec, rr-plan, rr-build, rr-build-all, rr-review, rr-ship, rr-status (+ aliases)
+│   └── ai-task/state.py                the state machine every skill drives
+└── riskrails/
+    ├── ai/                             the shared tree: policies, agent contracts, workflows, templates
+    ├── ai-path                         prints which copy of a shared file applies to a project
+    ├── routing.md                      the model ladder and thresholds, read on demand
+    └── profile.json                    the plan resolved: tiers, budgets, the dialog tool
+
+<project>/
+├── CLAUDE.md | AGENTS.md               the same block, project scope (≤ 2 048 B), the rest is yours
+├── docs/sdlc/                          constitution.md; intent/, specs/, plans/, adr/
+└── .ai/
+    ├── AGENTS.md                       the router: one row per job → the policy that answers it
+    ├── VERSION                         the schema (10)
+    ├── project/                        the surveyed knowledge base, every claim labelled
+    ├── policies/                       weight.json + weight.md, dialog.json, path-guard.json, testing.md, coding.md, safety.md, security.md
+    ├── rules/                          rules scoped to directories
+    ├── state/                          state.json, handoff.md, session.json, decision.json, consent.jsonl, logs/   (not committed)
+    ├── reports/<task-id>/              task.md + events.jsonl per task
+    └── memory/                         the compact record, in packages mode
 ```
 
-## The shared tree
+A project reads a shared file from `<home>/riskrails/ai/<path>` unless it has its own at `.ai/<path>`, which overrides it and stops receiving the plugin's changes.
 
-Policies, agent contracts, workflows and templates that are the same in every project are **not copied** into it. They are installed once under `<home>/claude-agentic/ai/` and read from there; a file at the same path under `.ai/` is an **override** and stops receiving the plugin's changes.
+## The state — files, not chat
 
-```bash
-~/.claude/claude-agentic/ai-path policies/model-routing.md   # prints the copy that applies
-```
-
-What a project owns stays in the project: `project/`, `rules/`, `state/`, `reports/`, `VERSION`, `AGENTS.md`, the seven policies above, `docs/sdlc/` and the `CLAUDE.md` block. See [[Updates and Adoption]].
-
-## State is files, written by tools
+`state.py` is the only writer of the task state, and every decision it makes is a measurement, never a judgement.
 
 | File | Written by | Holds |
 | --- | --- | --- |
-| `.ai/state/current.json` | `state.py`, `update.py` | the task: stage, step, allowed files, tier, approval |
-| `.ai/reports/<id>/events.jsonl` | `state.py` | the append-only journal, with the runtime that emitted each event |
-| `.ai/reports/<id>/questions.md` | `state.py` | open questions, each with an `[Answer]:` line you fill in |
-| `.ai/state/handoff.md` | `state.py`, rendered | thirty lines a session reads first |
-| `.ai/reports/<id>/sensors.json` | `state.py review-gate` | what each sensor measured, on which tree |
-| `.ai/reports/<id>/tests-<scope>-<n>.log` | `state.py test-run` | full test output, kept out of every context window |
-| `.ai/state/session.json` | `context-guard.py` | which runtime is driving, when you last took a turn |
+| `.ai/state/state.json` | `state.py` | the task (schema 7): id, goal, workflow, mode, stage, files, steps, weight and re-scores, verify runs, review passes, the gate, the batch flag |
+| `.ai/reports/<id>/events.jsonl` | `state.py`, the hooks | the append-only journal: `weight_set`, `mode_set`, `verify_run`, `review_verdict`, `gate_requested`, `gate_approved`, `consent_*`, `model_fallback` … with runtime and actor |
+| `.ai/reports/<id>/task.md` | `state.py` (rendered) | Weight, Plan, Questions (`[Answer]:` lines), Verify, Review, Changes, Verdict |
+| `.ai/state/handoff.md` | `state.py` | ≤ 30 lines: mode, step, files, decisions, pending questions, the resume point |
+| `.ai/state/session.json` | `context-guard.py` | the runtime driving, prompt count, last human turn |
+| `.ai/state/decision.json`, `consent.jsonl` | `state.py`, `dialog-gate.py` | an open decision and the picks you made |
+| `.ai/state/logs/<id>/` | `state.py verify` | full test output per run; never committed |
 
-No model writes or reads these files; the path guard refuses an agent's edit to them. `/ai-status` and `/usage-report` read the journal at zero model cost. T0 and T1 keep no state at all: the commit is the record.
+Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
 
-## Moving between runtimes
+## Cross-runtime handoff
 
-```bash
-state.py handoff --to codex          # or --to claude
-state.py handoff --to codex --for review   # ask the other vendor for a T5+ review
-```
+One `.ai/` tree serves both runtimes. `state.py handoff --to codex` (or `--to claude`) hands the task over and prints the resume command; until the other runtime resumes it, every state change from elsewhere exits 7 `RUNTIME_HANDOFF_PENDING`. `tests/test_end_to_end.py` drives one task through both runtimes over one tree.
 
-The handoff records the move and prints the command to resume there; it runs nothing. Until the other runtime resumes, a state change from anywhere else exits 7 `RUNTIME_HANDOFF_PENDING`. A cross-vendor review never clears the owner's own `blockers_open` and never grants approval. `init`, `quick` and `risk` may print a `preferred runtime:` line — advice only.
+## The compact record
 
-Sources: [Architecture](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md), [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md).
+A closed task's who, what, how and why travel as a compact record. Files mode (default) keeps `task.md` + `events.jsonl`. `state.py memory enable` (yours, in a terminal) switches to **packages mode**: `close` appends the task's entries to a per-developer batch under `.ai/memory/` and a `pre-push` hook validates them. `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget; `memory risks / risk add / risk close` manage known risks. Details: [docs/local-memory.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/local-memory.md).
+
+## The two adapters
+
+Claude Code and Codex differ in four places, each handled once:
+
+| | Claude Code | Codex |
+| --- | --- | --- |
+| install root, instruction file | `~/.claude/`, `CLAUDE.md` | `~/.codex/`, `AGENTS.md` |
+| settings | `settings.json` (deep-merged) | `config.toml` (managed keys only) |
+| agents | `agents/*.md`, YAML frontmatter | `agents/*.toml`, model and sandbox pinned |
+| hooks | `settings.json` `hooks` block | `hooks.json`, trusted in `/hooks` |
+| edits arrive as | `Edit` / `Write` | `apply_patch`, checked path by path |
+| the human's dialog | `AskUserQuestion` | `request_user_input` |
+
+Everything else — `.ai/`, `state.py`, the skills, the weight, the guards' rules — is one implementation. More: [docs/architecture.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md).
