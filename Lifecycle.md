@@ -13,7 +13,7 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 
 ## 1. Plan — `/rr-plan`
 
-- Classifies the request into a [[Workflows|workflow]]: feature, bugfix, refactoring, hotfix or investigation. A request that mixes two is two tasks.
+- Classifies the request into a [[workflow|Workflows]]: feature, bugfix, refactoring, hotfix or investigation. A request that mixes two is two tasks.
 - Names the files, runs `state.py recall --files …` for what the record already knows about them.
 - Runs `state.py weight`: six axes, seven lines, a verdict ([[Weight and Modes]]).
 - Collects **every question the plan depends on now** (`state.py ask --batch`); answers come in the conversation or on the `[Answer]:` lines of `task.md`.
