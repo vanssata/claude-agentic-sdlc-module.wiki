@@ -1,17 +1,19 @@
-### claude-agentic
+### RiskRails 3.0
 
 - [[Home]]
 
 **Get started**
 
 - [[Installation and First Task]]
+- [[Upgrading to 3.0]]
 - [[Lifecycle]]
 
 **Reference**
 
 - [[Commands]]
+- [[Weight and Modes]]
+- [[Workflows]]
 - [[Agents]]
-- [[Workflows and Risk Tiers]]
 - [[Hooks and Safety]]
 - [[Model Routing and Context]]
 - [[Architecture and Shared State]]
@@ -28,3 +30,4 @@
 - [Repository](https://github.com/vanssata/claude-agentic-sdlc-module)
 - [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md)
 - [Versioned docs](https://github.com/vanssata/claude-agentic-sdlc-module/tree/main/docs)
+- [npm: riskrails](https://www.npmjs.com/package/riskrails)
