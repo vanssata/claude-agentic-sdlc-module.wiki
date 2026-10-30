@@ -1,73 +1,75 @@
-[[Home]] · [[Lifecycle]] · [[Troubleshooting]]
+# Installation and First Task
 
-## 1. Get the module and look before you install
+## 1. Install
 
 ```bash
-git clone https://github.com/vanssata/claude-agentic-sdlc-module.git
-cd claude-agentic-sdlc-module
-./install.sh --dry-run        # prints what would be written, writes nothing
-./install.sh                  # detects Claude Code, Codex, or both
+npx riskrails@3.0.1                       # detects Claude Code, Codex, or both; proposes the detected plan; Enter confirms
+npx riskrails@3.0.1 --target codex        # auto | claude | codex | both
+npx riskrails@3.0.1 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
+npx riskrails@3.0.1 --codex-plan plus     # plus | pro | balanced-max
+npx riskrails@3.0.1 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@3.0.1 --dry-run             # print what would be written, write nothing
+npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 
-`--target auto` (the default) installs for each runtime whose CLI is on `PATH` and asks for that runtime's plan only. If it finds neither CLI it stops and asks you to name a target; it never guesses.
+Node 18+ and `python3` are required. **Pin the version**: the hooks it installs see every command an agent runs.
 
-| Option | Purpose |
-| --- | --- |
-| `--target claude \| codex \| both` | Choose the runtime. `both` also installs into a home whose CLI is not on this shell's `PATH` (an IDE's bundled binary) |
-| `--plan pro \| team-pro \| team-max \| max \| max20 \| balanced-max` | Override the Claude plan read from `~/.claude.json` |
-| `--fable no` | Keep Fable off `architect`; it inherits the Opus session |
-| `--codex-plan plus \| pro \| balanced-max` | Override the ChatGPT plan read from `~/.codex/auth.json` |
-| `--dry-run` | Inspect, change nothing |
+The installer writes the managed block into `~/.claude/CLAUDE.md` (or `~/.codex/AGENTS.md`), the plan's settings and limits, the five agents with their tiers baked in, the hooks, the skills and the shared tree under `<home>/riskrails/`. Re-running it updates in place with dated backups under `<home>/backups/<date>/`.
 
-Re-running updates in place: it backs up what it replaces, never duplicates a hook entry and never overwrites your edits to `ai-git-guard.json`. It ends by printing what the managed instruction block costs, e.g. `managed block 1 903 B (budget 2 560)`.
+Restart the runtime, then check:
 
-## 2. Restart and check the hooks
+- **Claude Code**: `/skills` lists `rr-setup`, `rr-spec`, `rr-plan`, `rr-build`, `rr-build-all`, `rr-review`, `rr-ship`, `rr-status` (plus the deprecated aliases); `/hooks` lists `ai-guard.py`.
+- **Codex**: open `/hooks` and **review and trust the entries** — until you do, nothing is enforced.
 
-- **Claude Code:** `/skills` lists `ai-init`, `ai-audit`, `ai-task` and `ai-status`; `/hooks` lists the three guards.
-- **Codex:** open `/hooks` and **review and trust** the entries. Codex runs no hook you have not approved, and an upgrade that changes an entry needs approving again. Until then nothing is enforced and nothing on screen says so.
+**The plugin route.** `/plugin install riskrails` carries the skills and hooks only; run `npx riskrails` as well — the plugin format cannot carry the agents, the plan profile, the managed block or the settings. Without `npx` there is no `ai-reviewer` agent.
 
-## 3. Initialise the repository you work on
+Every option, every limit and what loads on every turn: [docs/installation.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/installation.md). Coming from 2.x? Read [[Upgrading to 3.0]] first.
 
-```text
-/ai-init
+## 2. Set up a project
+
+```
+/rr-setup
 ```
 
-It runs the scaffold, detects the stack, asks what you already know and confirms it with `grep`, and sends two discovery readers to where memory is least reliable: legacy and risks, tests and data. For a codebase new to you, `/ai-init --survey full` fans out six readers on the cheapest model.
+It scaffolds `docs/sdlc/` and `.ai/` and surveys the code into `.ai/project/` — a light survey by default (it asks what you know, confirms it with `grep` and sends two `ai-discovery` agents to legacy/risks and tests/data); `--survey full` sends six. It **never touches application code**. It ends with three things only you can give it:
 
-It ends by writing three commands into `.ai/policies/testing.md`: the scoped test a step runs, the full verification command, and the e2e suite. Every later task closes on them.
+- the **Verification commands** in `.ai/policies/testing.md`: `verify_command` (the fast suite, no fail-fast), `step_test_command` (with `{files}`), `e2e_command` or `none`;
+- the **weight table** in `.ai/policies/weight.json`: money/identity/personal-data modules, customer-visible paths, hot paths, directories that need a migration step, irreversible ones — then `state.py weight --mirror`;
+- the **constitution** in `docs/sdlc/constitution.md`: at most fifteen non-negotiable principles, cited as `C<n>`.
 
-It never touches application code. Read, in this order:
+`.ai/policies/dialog.json` ships **on**, so approvals and guarded git commands come to you as a question in the runtime's own dialog. Commit `.ai/`, `docs/sdlc` and `.gitignore`.
 
-1. `.ai/project/initial-assessment.md`: what it found, with recommendations it deliberately did **not** implement.
-2. `.ai/project/known-risks.md` and `.ai/project/legacy.md`: the two files that save you later.
+A repository that already carries Spec Kit, Kiro, Cursor or Copilot files, or an oversized instruction file, starts with `/rr-setup --adopt` instead ([[Updates and Adoption]]).
 
-Commit `.ai/`, `.gitignore` and the instruction files it created. For a repository worked on from both runtimes, scaffold both instruction files over the one `.ai/` tree (`--runtime both`).
+## 3. A first task (light)
 
-## 4. A small task
-
-```text
-/ai-task fix the wording on the admin fee column header
+```
+/rr-build fix the typo in the checkout button label
 ```
 
-**T1**, an isolated presentation change. It says which two files it will touch, edits them, runs the verification command once and shows its last lines. No state file, no subagent, no review: the commit is the record.
+1. No task in flight, so `/rr-plan` runs first: it classifies the request (bugfix), names the files, recalls the record, and weighs them:
+   ```
+   scope          0  1 reference
+   behaviour      0  a label (declared)
+   reversibility  0  git revert returns everything
+   domain         1  templates/** is customer-visible
+   novelty        0  nothing new (declared)
+   coverage       1  no test names the file
+   W 2 → light
+   ```
+2. **Light**: an inline plan; `state.py start` registers the task and arms the scope guard. Nobody stops.
+3. The session edits. A write to any other file is refused with `SCOPE_CHANGE_REQUIRED`; the answer is `start --amend --files "+<path>" --why "…"`, journaled.
+4. `state.py verify --scope all` runs `verify_command` once, to the end, log under `.ai/state/logs/`.
+5. `/rr-ship` → `state.py close` measures the **two facts** — the suite is green on this tree, every changed file is inside the task — and closes without a review. It writes the commit message body and suggests the commit, which is yours.
 
-## 5. A dangerous task
+## 4. A dangerous task (full)
 
-```text
-/ai-task add a 2% handling fee to card payments
+```
+/rr-build add a 3% surcharge to card payments
 ```
 
-**T5**, payments. It leaves direct mode for the full pipeline: `ai-risk` and `ai-planner` on STRONG, characterization tests that pin today's fee behaviour first, a plan review, and **your approval of the plan** before any edit. Each step is scope-guarded; the suite and e2e run once at the end; `ai-reviewer` and `ai-security` review; `ai-release` writes the report. Then it prints the approval command for **your own terminal** and stops. See [[Lifecycle]].
-
-## 6. Keep an eye on it
-
-```text
-/ai-status          # stage, step, allowed files, test/review status, models per tier
-/usage-report       # what it cost, per session, day, project, model and task
-```
+`src/Payment/**` is in `domain.modules` → domain 2 → **full**. `/rr-plan` asks every question now, writes the plan (steps, files, tests, what stays the same, risks, rollback), sends `architect` on STRONG when the design is open, and you accept it. `/rr-build` works step by step with each step's tests, then the suite and e2e once. `/rr-review` sends one `ai-reviewer` on STRONG with `focus: security`. `/rr-ship` records the gate; you approve in the dialog. A migration that drops a column is `full_irreversible`: approve with `state.py approve --confirm <operation>` in your own terminal.
 
 ## Next
 
-[[Workflows and Risk Tiers]] for how a tier is chosen, [[Updates and Adoption]] after the plugin changes.
-
-Sources: [Getting started](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/getting-started.md), [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md).
+[[Lifecycle]] · [[Commands]] · [[Weight and Modes]] · [[Troubleshooting]]
