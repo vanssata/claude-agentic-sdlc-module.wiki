@@ -27,7 +27,7 @@ Configure in `~/.claude/hooks/ai-git-guard.json` (and the Codex copy): `protecte
 | List | On | Examples |
 | --- | --- | --- |
 | `deny_patterns` — secrets | read **and** write | `.env` variants, `secrets/`, `credentials/`, `.ssh/`, keys, `*.pem`, `kubeconfig`, SQL/CSV dumps, production logs, `auth.json` |
-| `allow_patterns` | lifts a deny | `.env.example|dist|sample`, `migrations/*.sql`, `tests/*.sql`, `fixtures/*.sql|.csv` |
+| `allow_patterns` | lifts a deny | `.env.example`, `.env.dist`, `.env.sample`, `migrations/*.sql`, `tests/*.sql`, `fixtures/*.sql`, `fixtures/*.csv` |
 | `protected_config_patterns` | write refused always | `.ai/state/`, `task.md`, `events.jsonl`, `.ai/policies/*.json`, `.ai/memory/`, the installed guards, `state.py` |
 | `task_protected_patterns` | write refused while a task is in flight | `.claude/settings*.json`, `.codex/config.toml`, `.ai/policies/`, the shared tree |
 
