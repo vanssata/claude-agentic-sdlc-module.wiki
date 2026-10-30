@@ -23,6 +23,7 @@
 - [[Updates and Adoption]]
 - [[Known Risks]]
 - [[Troubleshooting]]
+- [[Tests and Contributing]]
 
 **Elsewhere**
 
