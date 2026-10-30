@@ -1,60 +1,61 @@
-[[Home]] · [[Architecture and Shared State]] · [[Troubleshooting]]
+# Updates and Adoption
 
-## Install and project update are two steps
+`npx riskrails` updates the runtime home and the shared tree at `<home>/riskrails/ai/`. What a project owns is brought up to the installed plugin with one command:
 
-`./install.sh` from an updated checkout refreshes `~/.claude` and `~/.codex`, and with them the shared tree every project reads. What a project owns — its policies, router, `docs/sdlc/` templates and the `CLAUDE.md` block — are copies, and need:
-
-```text
-/project-update          # dry run: what would change, per file and per policy key
-/project-update --apply  # after you confirm the policy changes
-/ai-status               # says when a project is still behind
+```
+/rr-setup --update        # dry run, confirm the policy changes, --apply, merge conflicts
 ```
 
-Running `/ai-init` or `/project-init` again in an initialised project does the same. Under Codex, re-trust changed entries in `/hooks` after the install.
+Under the skill: `skills/project-update/update.py <root>` (dry run), `--apply`, `--check` (is the project behind?), `--check --budget` (is an instruction file over its byte budget?). `/rr-status` also says when a project is behind.
 
-## Your edits are kept
+## Shared vs project-owned
 
-The plugin ships every version of every project-owned template it has ever installed, so it can tell an untouched file from an edited one.
+The shared tree (policies, agent contracts, workflows, templates) is read from the home unless the project keeps its own copy under `.ai/` — then it overrides and stops receiving updates; `<home>/riskrails/ai-path <path>` prints which copy applies.
+
+Project-owned: `.ai/project/*.md`, `weight.json` + `weight.md`, `dialog.json`, `path-guard.json`, `testing.md`, `coding.md`, `safety.md`, `security.md`, `memory.json`, `.ai/AGENTS.md`, `.ai/rules/`, `.ai/VERSION`, `.ai/state/`, `.ai/reports/`, `.ai/memory/`, `docs/sdlc/` and the managed block.
+
+## How a file is updated
 
 | The project file is | What happens |
 | --- | --- |
 | missing | created |
 | a version the plugin once shipped | replaced — nobody edited it |
-| edited, Markdown | three-way merged against the closest shipped version; every edit kept |
-| edited, JSON policy | merged key by key; the project's value wins where both changed |
+| edited, markdown | three-way merged; every edit kept |
+| edited, JSON policy | merged key by key; your value wins; each change confirmed |
 | edited where the plugin changed the same lines | left alone; the plugin's version goes to `.ai/local/plugin-update/` |
 | `.ai/project/**`, `CLAUDE.md` outside the block, `.claude/settings.json` | never touched |
-| a shared file the plugin once shipped, unedited | proposed `delete?` — the project reads the shared tree instead, once you confirm |
-| a shared file the project edited | kept as an override, with a hint that it no longer receives the plugin's changes |
+| proposed for deletion | listed as `delete?` until a human runs `update.py <root> --apply --confirm-delete <name>` in their own terminal |
 
-Changes to `.ai/policies/*.json` are listed per key and need your confirmation.
+## Schema and migrations
 
-## Schema 6: the shared files
+`.ai/VERSION` carries the project's schema; the current one is **10**. Migrations run in order inside the dry run, before the merge, and the version is written last.
 
-`.ai/VERSION` is the tree's schema; the current one is **6**. Migration 0006 adds a `## Shared files` section to `.ai/AGENTS.md`, then proposes every unedited copy of a shared file for deletion. It deletes nothing while any installed home lacks the shared file it would fall back to, and holds `VERSION` at 5 until you confirm:
+| Schema | Migration | What it does |
+| --- | --- | --- |
+| 1–6 | `0001`–`0006` | schema file, journal, context diet, deterministic gates, runtimes and plans, shared files |
+| 7 | `0007_weight_model` | creates `.ai/policies/weight.json`, carrying over your risk-tier edits |
+| 8 | `0008_renames` | `claude-agentic` → `riskrails` in the managed-block markers and the router |
+| 9 | `0009_state_file` | `.ai/state/current.json` → `state.json` |
+| 10 | `0010_dialog_switch` | creates `.ai/policies/dialog.json` with the dialog on — decide on it and amend constitution C5 if you keep it |
+
+Every machine of a team upgrades the plugin before a schema-10 project is committed; an older plugin refuses it with exit 2. The 2.x → 3.0 walkthrough is [[Upgrading to 3.0]].
+
+## Rollback
+
+Commit `.ai/` before the run, then:
 
 ```bash
-/project-update --apply --confirm-delete NAME    # in a terminal of your own, not an agent session
+git restore --source=<commit before the migration> --staged --worktree -- .ai
 ```
 
-Every machine of a team upgrades the plugin before a project at schema 6 is committed; an older plugin refuses it.
+Without a commit, the originals under `.ai/reports/project-update-<date>/original/` bring deleted files back; write the schema back by hand (`printf '9\n' > .ai/VERSION`) or an older plugin refuses the project.
 
-**Rollback is git first.** Commit `.ai/` before the run, then `git restore --source=<commit before> --staged --worktree -- .ai`. Without a commit, the originals under `.ai/reports/project-update-<date>/original/` bring the deleted files back, and `printf '5\n' > .ai/VERSION` writes the schema back.
+## Adopting another AI tool's layout
 
-## Adopt another AI tool's layout
-
-Spec Kit (`.specify/`, `specs/`), Kiro (`.kiro/`), Cursor (`.cursorrules`, `.cursor/rules/`), Copilot (`.github/copilot-instructions.md`), AI-DLC, or a `CLAUDE.md`/`AGENTS.md` too large to load every turn:
-
-```text
-/project-update --adopt                  # dry run, writes nothing
-/project-update --adopt --apply          # moves content into docs/sdlc/ and .ai/
-/project-update --adopt --mode coexist   # leaves the files where they are, only routes to them
+```
+/rr-setup --adopt         # dry run: every file mapped through adopt-map.json, nothing written
 ```
 
-`--apply` keeps each original under `.ai/reports/adopt-<date>/original/` and proves two things on disk: no line lost, no reference left pointing at an old path. A file no row maps stops the run until you decide. The foreign files are deleted only by a separate `--adopt --cleanup`, on a committed tree, with `--apply --confirm-delete NAME` typed in a terminal outside Claude Code or Codex.
+Spec Kit (`.specify/`, `specs/`), Kiro (`.kiro/`), Cursor (`.cursorrules`, `.cursor/rules/`), Copilot (`.github/copilot-instructions.md`), AI-DLC, or an oversized `CLAUDE.md` / `AGENTS.md`. `--adopt --diff` prints the diff; `--adopt --apply` moves the content into `docs/sdlc/` and `.ai/`, keeps originals under `.ai/reports/adopt-<date>/original/` and checks that **no line is lost** and no reference points at an old path. `--mode coexist` only routes to the files; `--tool` limits the run; `--split proposal|fallback` handles an oversized instruction file. Foreign files are deleted only by a separate `--adopt --cleanup` with `--apply --confirm-delete` typed by a human outside the agent.
 
-## Migrating from claude-routing
-
-One `./install.sh` writes the routing settings from the same profiles, replaces the `claude-routing` block in `~/.claude/CLAUDE.md` with one `claude-agentic` block, and retires `agents/reviewer.md` (replaced by `ai-reviewer`) unless you edited it. Every other hook, agent and setting is kept. A legacy Codex-agentic managed block is renamed in place, never duplicated.
-
-Sources: [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md), [`skills/project-update/SKILL.md`](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/skills/project-update/SKILL.md).
+The same flag reads the project's **own** toolbox — skills, hooks, agents, scripts — into `.ai/policies/toolbox.md` and router rows, so the pipeline uses them.
