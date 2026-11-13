@@ -1,5 +1,7 @@
 # Upgrading to 3.0
 
+> **Historical page.** Today's version is 4.2.0. To upgrade now, install 4.x and run `/rr-setup --update` in each project right away; a project last updated before 3.1.0 goes through 3.1.0 first (`npx riskrails@3.1.0`, `/rr-setup --update`, then 4.x and `/rr-setup --update` again) — see [CHANGELOG 4.0.0](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md) and [[Updates and Adoption]]. The README has the steps under "Upgrade to 4.0". What follows is how 3.0 was done; the migrations it mentions no longer exist in 4.x.
+
 3.0 renames the plugin from `claude-agentic` to `riskrails`, replaces the risk tiers with the weight and the three modes, replaces the `/ai-*` and `/sdlc-*` commands with `/rr-*`, ports the guards to one Python process, and moves the task state to `.ai/state/state.json`. Step by step, in this order:
 
 1. **Commit every project's `.ai/`** before anything else; the update tells you when the tree is dirty, and `git restore` is the rollback.
@@ -17,8 +19,8 @@
    /rr-setup --update               # dry run first; read it; then --apply
    ```
 
-   Four migrations run inside the dry run, in order, before the merge: `0007` creates `.ai/policies/weight.json`, carrying over the project's edits to its risk-tier table; `0008` renames the managed-block markers and the router's routes; `0009` moves `current.json` to `state.json`; `0010` creates `.ai/policies/dialog.json` with the dialog on. Edited markdown is three-way merged, JSON policies key by key with a confirmation per key; `delete?` proposals are left for you to confirm. The schema becomes 10.
-5. **Decide two things the migrations cannot.** Keep the dialog (then amend constitution C5 as `0010` hints) or set `"enabled": false`; and tune the weight table — `domain.modules`, `customer_visible`, `hot_paths`, `needs_step`, `irreversible` — then `state.py weight --mirror`.
-6. **Verify**: `/rr-status` shows schema 10 and no task in flight; a `/rr-build` on a small change runs light and closes on the two facts. Commit `.ai/`.
+   Four migrations ran inside the dry run, in order, before the merge: `0007` created `.ai/policies/weight.json`, carrying over the project's edits to its risk-tier table; `0008` renamed the managed-block markers and the router's routes; `0009` moved `current.json` to `state.json`; `0010` created `.ai/policies/dialog.json` with the dialog on. The schema became 10.
+5. **Decide two things the migrations cannot.** Keep the dialog (then amend constitution C5) or set `"enabled": false`; and tune the weight table, then `state.py weight --mirror`.
+6. **Verify**: `/rr-status` shows no task in flight; a `/rr-build` on a small change runs light and closes on the two facts. Commit `.ai/`.
 
-Every machine of a team upgrades the plugin before a project at schema 10 is committed; an older plugin refuses such a project. Rollback and the full migration table are on [[Updates and Adoption]].
+In 4.x the alias commands (`/ai-*`, `/sdlc-*`, `/project-*`, usage-report) are removed: use the `/rr-*` commands.
