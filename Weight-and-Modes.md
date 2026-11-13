@@ -1,6 +1,6 @@
 # Weight and Modes
 
-A task's mode — **light**, **guarded**, **full** — comes from its **weight**: six axes, 0 to 2 each, summed into W. The table is one file, `.ai/policies/weight.json`; beside it sits `weight.md`, a generated mirror. Never edit the mirror: edit the JSON and run `state.py weight --mirror`.
+A task's mode — **light**, **guarded**, **full** — comes from its **weight**: six axes, 0 to 2 each, summed into W. The table is the plugin's `weight.json` with the project's `.ai/policies/weight.project.json` laid over it (objects merge, any other value replaces); beside it sits `weight.md`, a generated mirror that `/rr-setup --update` renders from both. Never edit the mirror: edit `weight.project.json` and run `state.py weight --mirror`.
 
 ```
 state.py weight --files "a,b" [--goal "…"] [--declare axis=n:"evidence"]… [--json|--long]
@@ -62,4 +62,4 @@ W 3 → guarded   hints none · unknown none · light ≤2 · guarded 3–7 · f
 
 ## Tuning
 
-Edit `.ai/policies/weight.json` between tasks (it is write-protected while a task is in flight): `domain.modules`, `customer_visible`, `hot_paths`, `needs_step`, `irreversible`, `irreversible_content`, `coverage.test_globs`. Then `state.py weight --mirror` and commit both. Full prose: [docs/weight.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/weight.md).
+Edit `.ai/policies/weight.project.json` between tasks (it is write-protected while a task is in flight; `/rr-setup --update` never rewrites it): `domain.modules`, `customer_visible`, `hot_paths`, `needs_step`, `irreversible`, `irreversible_content`, `coverage.test_globs`. Then `state.py weight --mirror` and commit both. Full prose: [docs/weight.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/weight.md).
