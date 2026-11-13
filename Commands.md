@@ -6,9 +6,9 @@ The same commands in Claude Code and Codex. Each is a skill under `<home>/skills
 
 | Command | Arguments | What it does |
 | --- | --- | --- |
-| `/rr-setup` | `[--survey light / full]` | Scaffolds `docs/sdlc/`, the runtime directory and `.ai/`, surveys the code into `.ai/project/`, writes the Verification commands, the weight table's project entries and the constitution. Read-only towards application code. |
-| `/rr-setup --update` | `[--apply]` | Brings a project's files up to the installed plugin: migrations, three-way merges, the managed block. |
-| `/rr-setup --adopt` | `[--mode coexist]` | Moves a foreign AI-tool structure (Spec Kit, Kiro, Cursor, Copilot, AI-DLC, an oversized `CLAUDE.md` or `AGENTS.md`) — or the project's own toolbox — into this layout with nothing lost. |
+| `/rr-setup` | `[--survey light / full]` | Asks the options not set yet in one dialog (runtime, survey depth, `verify_command`, project memory), scaffolds `docs/sdlc/`, the runtime directory and `.ai/`, surveys the code into `.ai/project/`, writes the Verification commands (`verification.md`), the weight table's project entries (`weight.project.json`) and the constitution. Read-only towards application code. |
+| `/rr-setup --options` | | Asks every setup option again on a project that is already set up. |
+| `/rr-setup --update` | `[--apply]` | Regenerates a project's files from the installed plugin: a shipped copy is replaced, an edited one waits for you, the project's own files are kept. Run it right after installing a new version. |
 | `/rr-setup --audit` | `[context]` | Scores the repository against the twelve plays; writes `docs/ai-sdlc-adoption-plan.md` and nothing else. |
 | `/rr-spec` | `<topic or one-line idea>` or `<docs/sdlc/intent/<slug>.md>` | One file, `docs/sdlc/specs/<slug>.md`: an `## Intent` section from a one-question-at-a-time brainstorm recorded through `state.py`, then requirements and design from `architect` on STRONG, checked against the constitution, instruction files, skills and ADRs, ending with flagged concerns. |
 | `/rr-plan` | `<docs/sdlc/specs/<slug>.md>` | The programme plan `docs/sdlc/plans/<slug>.md` — files that change, order of work, risks, proof per requirement, rollback. |
@@ -31,7 +31,7 @@ The same commands in Claude Code and Codex. Each is a skill under `<home>/skills
 | `--budgets` | the installed plans' budget tables |
 | `--no-cache` | ignore the parse cache for this run |
 
-The older command names (`/ai-init`, `/ai-task`, `/ai-status`, `/ai-audit`, `/project-init`, `/project-update`, `/sdlc-intent`, `/sdlc-spec`, `/sdlc-plan`, `/usage-report`) are aliases for one version.
+Only the `rr-*` commands exist: the 3.x aliases (`/ai-init`, `/ai-task`, `/ai-status`, `/ai-audit`, `/project-init`, `/project-update`, `/sdlc-*`, `/usage-report`) were removed in 4.0.
 
 ## `state.py`
 
@@ -41,12 +41,12 @@ Installed at `<home>/skills/ai-task/state.py`. The skills call it; you call it f
 | --- | --- |
 | task | `start` (`--workflow`, `--amend --files "+<path>" --why`, `--mode … --by`, `--plan-file`, `--batch` / `--no-batch`, `--slug`), `step-done`, `steps`, `batch on / off`, `verify` (`--scope step --files a,b`, `--scope all`, `--expect fail`, `--after-fix`, `--e2e not-applicable`), `review` (`--verdict --tier --report`), `close` (`--abandon`) |
 | the human's gate | `approve` (`--by`, `--confirm <operation>`), `reject` (`--by --why`) |
-| measure and show | `weight` (`--files --goal --declare --json --long --mirror`), `status`, `handoff` (`--to codex` / `--to claude`, `--print`), `profile` (`--tier`, `set`) |
-| questions and the dialog | `ask` (`--batch`), `answer`, `questions` (`--sync`), `decision` (`show`, `settle`, `fallback`), `consent` (`audit`) |
+| measure and show | `weight` (`--files --goal --declare --json --long --mirror`), `status`, `handoff` (`--to codex` / `--to claude`, `--print`), `profile` (`--tier`, `set`, `ack`) |
+| questions and the dialog | `ask` (`--batch`), `answer`, `questions` (`--sync`), `decision` (`show`, `open`, `settle`, `fallback`), `consent` (`audit`) |
 | hooks' channel | `event` (refuses the forgeable types) |
 | the compact record | `recall --files …`; `memory` `status`, `enable`, `disable`, `export`, `verify`, `show`, `search`, `risks`, `risk add`, `risk close`, `migrate`, `rebuild`, `cleanup`, `restore`, `pack`, `redact` |
 
-**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on and no pick covers it, and `update.py --apply --confirm-delete …`. `memory enable`, `disable`, `cleanup`, `pack`, `redact` and `migrate --move-logs` need the same human route: run from an agent they exit 5.
+**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on and no pick covers it, and `update.py --apply --confirm-delete …`. `memory enable`, `disable`, `cleanup`, `pack`, `redact` and `migrate --move-logs` need the same human route: run from an agent they exit 5. Of these only `memory enable` (`[--author S] [--period P] [--index none|sqlite]`) has a dialog route, and only the one `/rr-setup` opens; `memory enable --share git|local` is for your own terminal.
 
 **Exit codes you will meet:** 4 a question is pending · 5 rejected, held until the tree changes · 6 `SUITE_BUDGET` · 7 `RUNTIME_HANDOFF_PENDING`.
 
@@ -56,4 +56,4 @@ Installed at `<home>/skills/ai-task/state.py`. The skills call it; you call it f
 | --- | --- |
 | `<home>/riskrails/ai-path <path>` | prints which copy of a shared file applies to a project |
 | `runtime-gate.py status / clear / quota --json` | the runtime gate's state; re-enable the top model early; the weekly quota |
-| `skills/project-update/update.py <root>` | dry run; `--apply`, `--check`, `--check --budget` |
+| `skills/project-update/update.py <root>` | dry run; `--apply`, `--check`, `--check --budget`; `--confirm-delete` and `--confirm-cleanup` are yours |
