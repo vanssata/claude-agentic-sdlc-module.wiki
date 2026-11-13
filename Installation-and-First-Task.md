@@ -3,22 +3,25 @@
 ## Install
 
 ```bash
-npx riskrails@3.0.1                       # detects Claude Code, Codex, or both; proposes the detected plan
-npx riskrails@3.0.1 --target codex        # auto | claude | codex | both
-npx riskrails@3.0.1 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
-npx riskrails@3.0.1 --codex-plan plus     # plus | pro | balanced-max
-npx riskrails@3.0.1 --context economy     # the plan's compaction window; the context guard also blocks
-npx riskrails@3.0.1 --dry-run             # print what would be written, write nothing
+npx riskrails@4.2.0                       # detects Claude Code, Codex, or both; proposes the detected plan
+npx riskrails@4.2.0 --target codex        # auto | claude | codex | both
+npx riskrails@4.2.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
+npx riskrails@4.2.0 --codex-plan plus     # plus | pro | balanced-max
+npx riskrails@4.2.0 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@4.2.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
+npx riskrails@4.2.0 --dry-run             # print what would be written, write nothing
 npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 
 More options: `--home <dir>` / `--codex-home <dir>` for another runtime home (the installer does not read `CLAUDE_CONFIG_DIR` or `CODEX_HOME`), `--context default`, `--statusline-context no`. From a checkout, `node bin/riskrails.js` takes the same flags.
 
-Pin the version: the hooks it installs see every command an agent runs. It installs the managed block, the plan's settings and limits, the five agents with their tiers baked in, the hooks, the skills, the shared tree at `<home>/riskrails/ai/` and the resolved profile; re-running it updates in place with dated backups. Node 18+ and `python3` are required.
+**Menus (from 4.1).** On a terminal each question — runtime, plan, Fable, context, statusline, Codex plan — is an arrow-key menu with the proposal highlighted. ↑/↓ (or k/j), Home/End or 1–9 move, Enter confirms; Esc, q or Ctrl-C stop with nothing written. Enter through every menu installs what detection proposes. A flag skips its menu; `--yes` or no terminal asks nothing; `RISKRAILS_MENU=off` (or `TERM=dumb`) brings back the typed plan question.
+
+Pin the version: the hooks it installs see every command an agent runs. It installs the managed block, the plan's settings and limits, the five agents with their tiers baked in, the hooks, the skills, the shared tree at `<home>/riskrails/ai/` and the resolved profile; re-running it updates in place with dated backups. Node 18+ and Python 3.11+ (`python3`) are required.
 
 **Which runtimes.** `--target auto` installs for each runtime whose CLI is on `PATH`; `--target both` includes a home whose CLI is not on this shell's `PATH`. With neither CLI found it stops and tells you which `--target` to name.
 
-**The plugin route.** `/plugin install riskrails` carries the skills and hooks only — run `npx` as well. With the plugin alone there is no `ai-reviewer` agent.
+**The plugin route.** `/plugin install riskrails` carries the skills and hooks only — run `npx` as well. With the plugin alone there is no `ai-reviewer` agent. The plugin route and the npm route are separate copies: reinstall both if you use both.
 
 Restart the runtime afterwards:
 
@@ -31,13 +34,15 @@ Restart the runtime afterwards:
 /rr-setup
 ```
 
-It scaffolds `docs/sdlc/` and `.ai/`, surveys the code into `.ai/project/` — a light survey by default (it asks what you know, confirms it with `grep` and sends two `ai-discovery` agents to legacy and risks, tests and data); `--survey full` sends six for a codebase new to you — and never touches application code. It ends with three things only you can give it:
+First, one dialog asks the options that are not set yet: the runtime, the survey depth, `verify_command` and **project memory** — off, packages, or packages with the SQLite index. With the dialog off, an unattended run or an unverified Codex tool, the same questions are asked in prose. `/rr-setup --options` asks them all again. A memory pick runs as the command you picked, verbatim, once.
 
-- the **Verification commands** in `.ai/policies/testing.md`: `verify_command` (the fast suite, no fail-fast), `step_test_command` (with `{files}`), `e2e_command` or `none` — proposed from the project's own configuration, written only after you say yes;
-- the **weight table** in `.ai/policies/weight.json`: the money, identity and personal-data modules, the customer-visible paths, the hot paths, the directories that need a migration step, the irreversible ones — followed by `state.py weight --mirror`;
+Then it scaffolds `docs/sdlc/` and `.ai/`, surveys the code into `.ai/project/` — a light survey by default (it asks what you know, confirms it with `grep` and sends two `ai-discovery` agents to legacy and risks, tests and data); `--survey full` sends six for a codebase new to you — and never touches application code. It ends with three things only you can give it:
+
+- the **Verification commands** in `.ai/policies/verification.md`: `verify_command` (the fast suite, no fail-fast), `step_test_command` (with `{files}`), `e2e_command` or `none` — proposed from the project's own configuration, written only after you say yes;
+- the **weight table's project entries** in `.ai/policies/weight.project.json`, laid over the plugin's table: the money, identity and personal-data modules, the customer-visible paths, the hot paths, the directories that need a migration step, the irreversible ones;
 - the **constitution** in `docs/sdlc/constitution.md`: at most fifteen lines, cited as `C<n>`.
 
-The project's `CLAUDE.md` or `AGENTS.md` gets the managed block once; the rest stays yours. `.ai/policies/dialog.json` ships on. Commit `.ai/`, `docs/sdlc` and `.gitignore`. A repository with Spec Kit, Kiro, Cursor or Copilot files, or an oversized instruction file, starts with `/rr-setup --adopt`.
+The project's `CLAUDE.md` or `AGENTS.md` gets the managed block once; the rest stays yours. `.ai/policies/dialog.json` ships on. Commit `.ai/`, `docs/sdlc` and `.gitignore`. `.ai/memory/` and `.ai/reports/` are git-ignored (the record stays local; `.ai/project/` stays in git), so the commit carries policies, rules and project knowledge only. There is no `--adopt` any more: another tool's files stay where they are.
 
 ## A small task, end to end
 
@@ -91,8 +96,8 @@ A migration that drops a column, or a production manifest, is `full_irreversible
 npx -y riskrails@latest --yes   # the home: settings, hooks, agents, the shared tree
 ```
 ```
-/rr-setup --update              # the project: a dry run, then --apply; migrations first, then the merge
+/rr-setup --update              # the project: a dry run, then --apply; regenerates from the plugin
 /rr-status --cost               # tokens and cost per task, session, model and tier, from local transcripts
 ```
 
-In Codex, re-trust the changed hook entries in `/hooks` after every update.
+In Codex, re-trust the changed hook entries in `/hooks` after every update. Details: [[Updates and Adoption]].
