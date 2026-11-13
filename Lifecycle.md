@@ -72,7 +72,7 @@ Every row becomes a step; ready rows go to parallel implementers on BALANCED (`a
 
 ## The record
 
-A closed task's who, what, how and why travel as a compact record: `state.py memory enable` (yours, in a terminal) switches a project to packages mode, in which `close` appends the task's entries to a per-developer batch under `.ai/memory/` and a pre-push hook validates them; `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget. Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
+A closed task's who, what, how and why travel as a compact record, **local to your machine by default** (`.ai/memory/` and `.ai/reports/` are git-ignored). `state.py memory enable` (yours, in a terminal, or your pick in the `/rr-setup` dialog) switches a project to packages mode, in which `close` appends the task's entries to a per-developer batch under `.ai/memory/`; `state.py memory enable --share git` (your own terminal) shares it through git and installs the pre-push hook that validates it. `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget. Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
 
 ## Observe — `/rr-status`
 
