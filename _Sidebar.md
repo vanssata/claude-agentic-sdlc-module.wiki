@@ -1,4 +1,4 @@
-### RiskRails 3.0
+### RiskRails 4.2
 
 - [[Home]]
 
@@ -30,5 +30,6 @@
 - [Site](https://vanssata.github.io/claude-agentic-sdlc-module/) · [Demo](https://vanssata.github.io/claude-agentic-sdlc-module/demo.html)
 - [Repository](https://github.com/vanssata/claude-agentic-sdlc-module)
 - [README](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/README.md)
+- [Changelog](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md)
 - [Versioned docs](https://github.com/vanssata/claude-agentic-sdlc-module/tree/main/docs)
 - [npm: riskrails](https://www.npmjs.com/package/riskrails)
