@@ -8,13 +8,13 @@ python3 -I -m unittest discover -s tests -p 'test_*.py'      # CI's serial oracl
 AI_E2E=1 python3 -I -m unittest discover -s tests -p test_end_to_end.py
 ```
 
-Fifty-six suites, 979 tests, about 75 seconds in parallel:
+Sixty-five suites, 1423 tests, about 80 seconds in parallel (Python 3.11 or newer; CI runs 3.11 to 3.13):
 
 - the guards against JSON fixtures for both runtimes and a golden of 1 341 recorded decisions, byte for byte, with timed cases that hold the hot path under its budget;
 - the state machine, the weight, the batch loop, the dialog contract and the documents rule;
 - the compact record and its pre-push validator;
 - the installer for every plan and `--target`, the Codex agent renderer and the `config.toml` merge against a fixture full of third-party settings;
-- `/rr-setup --update` against projects scaffolded from the oldest shipped templates and edited by hand; `--adopt` against Spec Kit, Kiro and Cursor fixtures;
+- `/rr-setup --update` against projects scaffolded from the oldest shipped templates and edited by hand, and the regenerate fixtures; a fixture file ignored by git fails a test;
 - an end-to-end run that installs both runtimes into scratch directories, drives one task through the guards from Claude and then from Codex, and proves both see the same state.
 
 No suite reads or writes the developer's real `~/.claude` or `~/.codex`.
@@ -28,6 +28,10 @@ python3 -I tools/golden-diff.py            # which golden records moved against 
 ```
 
 A deliberate rule change re-records with `tools/golden-diff.py --record` and the diff is read record by record ([docs/hook-performance.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/hook-performance.md)).
+
+## Releases
+
+A release is a version bump merged to `main`: `python3 tools/sync-version.py X.Y.Z` sets the version keys, the commit carries a `## [X.Y.Z]` section of `CHANGELOG.md` (the release notes), and merging it starts the Release workflow, which tests the tree, tags `vX.Y.Z`, publishes to npm with provenance and opens the GitHub Release. A missing or empty CHANGELOG section fails the release. Pushing a tag by hand still works. After a red verify nothing is tagged or published and nothing retries; merge the fix, then tag it by hand (the header of `.github/workflows/npm-publish.yml` has the steps). **Agents never publish**: `npm publish` from a machine is refused by the git guard on purpose.
 
 ## Contributing, security and license
 
