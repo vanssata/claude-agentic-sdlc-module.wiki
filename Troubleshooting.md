@@ -13,7 +13,9 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 | `CONSENT_REQUIRED` | a `git commit`/`push` that was not your dialog pick | pick it in the dialog, or run it yourself |
 | `DECISION_PENDING` | a decision is open | answer the dialog, or settle it with the terminal command the message prints |
 | `RUNTIME_HANDOFF_PENDING` (exit 7) | the task was handed to the other runtime | resume it there, or `handoff --to claude` |
-| `old surface` | the task was started by a plugin older than 3.0 | drop it with `state.py close --abandon` (see [[Upgrading to 3.0]]) |
+| `KEPT_UNREADABLE` (exit 6, from `/rr-setup --update`) | the project holds an old shape 4.x does not convert, or a kept file cannot be read | fix or remove the named file; a project older than 3.1.0 goes through 3.1.0 first ([[Updates and Adoption]]) |
+| `CONFIRM_REFUSED` (exit 5) | `--confirm-delete` or `--confirm-cleanup` ran without a human | run it in a terminal of your own |
+| `PUSH` blocked by the pre-push hook | the record is shared through git and failed a check | read the finding it prints; for a too-long line use `state.py memory redact <rid> --field <field>` |
 
 ## The pipeline did something unexpected
 
@@ -30,7 +32,10 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 ## Setup and updates
 
 - **I reinstalled the plugin; my project still follows the old rules.** A project owns its copies — run `/rr-setup --update`; `/rr-status` says when it is behind.
-- **Where does the verification command come from?** `.ai/policies/testing.md` (`verify_command`, `step_test_command`, `e2e_command`). No e2e suite? Write `e2e_command: none`.
+- **Where does the verification command come from?** `.ai/policies/verification.md` (`verify_command`, `step_test_command`, `e2e_command`). No e2e suite? Write `e2e_command: none`.
+- **My `.ai/memory/` and `.ai/reports/` are not in git.** By design since 4.2: the record is local. `state.py memory enable --share git` in your own terminal shares it. Files git already tracked stay tracked; `/rr-setup --update` prints the `git rm -r --cached --ignore-unmatch .ai/memory .ai/reports` to untrack them.
+- **`/rr-setup --adopt` is gone.** Removed in 4.0; the flags exit 2.
+- **The old `/ai-*` and `/sdlc-*` commands do not exist.** Removed in 4.0; use the `/rr-*` commands.
 - **My `CLAUDE.md` block got much shorter.** The rest loads on demand through `.ai/AGENTS.md` and `<home>/riskrails/routing.md`; everything outside the block is untouched.
 - **MCP servers are off in this project.** The scaffolded `.claude/settings.json` sets `enableAllProjectMcpServers: false`; enable what you need in `policies/tooling.md`.
 - **The Codex guards do nothing.** Open `/hooks` and trust the entries; a changed entry loses its trust silently.
