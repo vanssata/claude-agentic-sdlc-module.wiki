@@ -10,8 +10,9 @@ How the pieces fit: the installed home, a project's `.ai/`, the state, the two r
 ├── settings.json | config.toml         model, effort, limits, hooks — from profiles/<plan>.json
 ├── agents/                             Explore, log-reader, ai-discovery, ai-reviewer, architect — tier baked in
 ├── hooks/                              ai-guard.py + guard/, cap-large-read, context-guard, runtime-gate, dialog-gate, …
-├── skills/                             rr-setup, rr-spec, rr-plan, rr-build, rr-build-all, rr-review, rr-ship, rr-status (+ aliases)
-│   └── ai-task/state.py                the state machine every skill drives
+├── skills/                             rr-setup, rr-spec, rr-plan, rr-build, rr-build-all, rr-review, rr-ship, rr-status
+│   ├── ai-task/state.py                the state machine every skill drives (a shim over rr_state/)
+│   └── project-update/update.py        what /rr-setup --update runs (a shim over rr_update/)
 └── riskrails/
     ├── ai/                             the shared tree: policies, agent contracts, workflows, templates
     ├── ai-path                         prints which copy of a shared file applies to a project
@@ -23,13 +24,13 @@ How the pieces fit: the installed home, a project's `.ai/`, the state, the two r
 ├── docs/sdlc/                          constitution.md; intent/, specs/, plans/, adr/
 └── .ai/
     ├── AGENTS.md                       the router: one row per job → the policy that answers it
-    ├── VERSION                         the schema (10)
-    ├── project/                        the surveyed knowledge base, every claim labelled
-    ├── policies/                       weight.json + weight.md, dialog.json, path-guard.json, testing.md, coding.md, safety.md, security.md
+    ├── VERSION                         the schema (12)
+    ├── project/                        the surveyed knowledge base, every claim labelled (in git)
+    ├── policies/                       weight.project.json + weight.md, verification.md, dialog.json, path-guard.json, testing.md, coding.md, safety.md, security.md
     ├── rules/                          rules scoped to directories
     ├── state/                          state.json, handoff.md, session.json, decision.json, consent.jsonl, logs/   (not committed)
-    ├── reports/<task-id>/              task.md + events.jsonl per task
-    └── memory/                         the compact record, in packages mode
+    ├── reports/<task-id>/              task.md + events.jsonl per task   (git-ignored by default)
+    └── memory/                         the compact record, in packages mode   (git-ignored by default)
 ```
 
 A project reads a shared file from `<home>/riskrails/ai/<path>` unless it has its own at `.ai/<path>`, which overrides it and stops receiving the plugin's changes.
@@ -50,13 +51,26 @@ A project reads a shared file from `<home>/riskrails/ai/<path>` unless it has it
 
 Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
 
+## The code behind the entries
+
+`state.py` is a shim over the package `skills/ai-task/rr_state/` (layers 0 to 9, imports only downward), `update.py` over `skills/project-update/rr_update/` (layers 0 to 6), the path guard `hooks/guard/paths.py` over eight `paths_*.py` modules, and packages-mode memory over the `memory_*.py` modules beside `state.py`. The hooks never import the package. The layer maps are in [docs/architecture.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/architecture.md).
+
 ## Cross-runtime handoff
 
 One `.ai/` tree serves both runtimes. `state.py handoff --to codex` (or `--to claude`) hands the task over and prints the resume command; until the other runtime resumes it, every state change from elsewhere exits 7 `RUNTIME_HANDOFF_PENDING`. `tests/test_end_to_end.py` drives one task through both runtimes over one tree.
 
 ## The compact record
 
-A closed task's who, what, how and why travel as a compact record. Files mode (default) keeps `task.md` + `events.jsonl`. `state.py memory enable` (yours, in a terminal) switches to **packages mode**: `close` appends the task's entries to a per-developer batch under `.ai/memory/` and a `pre-push` hook validates them. `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget; `memory risks / risk add / risk close` manage known risks. Details: [docs/local-memory.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/local-memory.md).
+A closed task's who, what, how and why travel as a compact record. Files mode (default) keeps `task.md` + `events.jsonl`. `state.py memory enable` (yours, in a terminal, or your pick in the `/rr-setup` dialog) switches to **packages mode**: `close` appends the task's entries to a per-developer batch under `.ai/memory/`. `state.py recall --files …` gives an agent what the record holds about the files it is about to touch, within a token budget; `memory risks / risk add / risk close` manage known risks.
+
+**Local by default (4.2).** A new project's `.gitignore` ignores `.ai/memory/` and `.ai/reports/`; `.ai/project/` stays in git. The record is shared exactly when git does not ignore `.ai/memory/`:
+
+| You run (your own terminal) | Result |
+| --- | --- |
+| `state.py memory enable --share git` | opts in: appends `!.ai/memory/` and `!.ai/reports/` to `.gitignore` and installs the `pre-push` hook that validates the record before it travels |
+| `state.py memory enable --share local` | opts out: appends the ignore lines again and removes the plugin's hook |
+
+For a local record the pre-push hook exits 0 and `memory verify --fresh-clone` exits 2; `--range` and `--tree` (the CI form) still validate what the checked commits carry. A task seal that changed many files fits one line again (4.2, #74): `memory export` keeps the longest prefix of `changes` that fits and records `changes_truncated` and `truncated`; a line over the limit for another field is shortened with `state.py memory redact <rid> --field <field>`. Details: [docs/local-memory.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/local-memory.md).
 
 ## The two adapters
 
