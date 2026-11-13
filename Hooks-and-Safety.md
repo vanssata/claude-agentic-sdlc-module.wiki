@@ -27,7 +27,7 @@ Every path of a Codex `apply_patch` is checked on its own. The guards are regex 
 | `runtime-gate.py` | both | reroutes the top model during an outage or at 90% of the weekly limit; asks before an EXPERT launch past the budget |
 | `dialog-gate.py` | both | records your picks from the runtime's own dialog; holds the turn while a decision is open |
 | `project-scaffold.sh` | Claude, `Setup:init` | creates `docs/sdlc/` on `/init`; never overwrites |
-| `memory-pre-push.py` | git `pre-push` | validates the compact record before it travels |
+| `memory-pre-push.py` | git `pre-push` | validates the compact record before it travels; installed only when the record is shared through git (`memory enable --share git`), and exits 0 for a local record |
 
 All hooks run with `python3 -I -S`, print nothing when they allow, and **fail open** on an internal error — except the git consent rule when the consent ledger cannot be read, and `state.py approve` from an agent, which fail closed. Codex's `apply_patch` is checked path by path; one refused path rejects the whole patch.
 
@@ -58,12 +58,12 @@ A write to a file the current step does not name is refused with `SCOPE_CHANGE_R
 
 ## Decision check and the dialog
 
-`state.py` opens a decision — the approval at close, a budget refusal, a guarded git command — in `.ai/state/decision.json`; the runtime's question tool (`AskUserQuestion` / `request_user_input`) shows it; `dialog-gate.py` records the pick in `consent.jsonl`. While a decision is open every other tool is refused with `DECISION_PENDING`. Switch: `.ai/policies/dialog.json` (`"enabled": false` turns it off; then the same decisions are commands in your own terminal).
+`state.py` opens a decision — the approval at close, a budget refusal, a guarded git command — in `.ai/state/decision.json`; the runtime's question tool (`AskUserQuestion` / `request_user_input`) shows it; `dialog-gate.py` records the pick in `consent.jsonl`. While a decision is open every other tool is refused with `DECISION_PENDING`. Switch: `.ai/policies/dialog.json` (`"enabled": false` turns it off; then the same decisions are commands in your own terminal). The dialog is inert under `AI_UNATTENDED=1` (set when non-empty and not `0`, `false` or `no`), inside a subagent, and when `CLAUDE_CODE_SESSION_ATTENDED=0` (a background job, `claude -p`, the SDK) unless `dialog.json` has `"background_sessions": true`; it never covers an SDK entrypoint. A second open decision with the same question text is refused (`DECISION_DUPLICATE`, exit 6). `/rr-setup` opens its own option decisions through the same dialog.
 
 ## context-guard and runtime-gate
 
 - **context-guard**: warns once per 10k tokens from 80% of the compaction point; with `--context economy` it also holds a prompt once from 120%. `PreCompact` writes a snapshot that returns as "Session state before compaction"; `SessionStart` injects `handoff.md` and pending questions. `AI_CONTEXT_WARN_TOKENS` / `AI_CONTEXT_BLOCK_TOKENS` tune it.
-- **runtime-gate**: Fable → Opus (or EXPERT → STRONG on Codex) during an outage, held for a TTL; from 90% weekly usage every Fable launch goes to Opus. `runtime-gate.py status | clear | quota --json`. Every reroute is journaled as `model_fallback`.
+- **runtime-gate**: Fable → Opus (or EXPERT → STRONG on Codex) during an outage, held for a TTL; from 90% weekly usage every Fable launch goes to Opus. `runtime-gate.py status | clear | quota --json`. Every reroute is journaled as `model_fallback`. Only the `AI_RUNTIME_GATE*` variables are read; the 3.x Fable and Codex gate variables are ignored. The statusline wrapper is `runtime-gate.py statusline --context --line` by default (or `--then '<your command>'` after `--statusline own`).
 
 ## What these guards are, and are not
 
