@@ -8,6 +8,8 @@
 /rr-setup --update        # dry run; then --apply; regenerate? and delete? rows wait for a human
 ```
 
+**Update through the dialog (4.3).** With the dialog on and no task in flight, say "update RiskRails": the session opens `state.py decision open --kind install --command "npx riskrails@X.Y.Z --yes"` and the update runs as the command you pick, once. The update notice reads `Say "update RiskRails" and the session asks you in the dialog`. With the dialog off the notice is the 4.2 one; in a task, `INSTALL_DURING_TASK` — close or abandon it first.
+
 Under the skill: `skills/project-update/update.py <root>` (dry run), `--apply`, `--check` (is the project behind?), `--check --budget` (is an instruction file over its byte budget?). `/rr-status` also says when a project is behind.
 
 4.0 **regenerates instead of migrating**: there are no migrations and no schema ladder. Until you run the update on a project, its old shapes are not read — the weight lacks its `domain.modules`, no `verify_command` is found, and a task in the old state file is not scope-guarded.
@@ -36,6 +38,8 @@ Project-owned: `.ai/project/*.md`, `weight.project.json` (with the generated `we
 `--confirm-delete` and `--confirm-cleanup` are the human's: from an agent session they exit 5 (`CONFIRM_REFUSED`).
 
 **The one conversion left.** A project that still carries the mixed `testing.md` and `weight.json` of a 3.x tree gets `verification.md` (the command lines of `testing.md`, verbatim) and `weight.project.json` (what its `weight.json` changed against the plugin's table), once.
+
+**From 4.2 to 4.3.** No migration, schema still 12. The update replaces an unedited `.ai/policies/coding.md` with the new template (three lines on what a function is); an edited copy waits for you (`regenerate?`). Install backups of the home go to `backups/<date>/`, and a second one of a day to `backups/<date>T<HHMMSS>/` (then `-2`, `-3`) instead of sharing the first one's folder.
 
 **The record is local (4.2).** The update appends `.ai/memory/` and `.ai/reports/` to `.gitignore` of an existing project (unless the negations are already there) and prints a hint. Files git already tracks stay tracked until you untrack them (`git rm -r --cached --ignore-unmatch .ai/memory .ai/reports`, yours to run), or you keep sharing with `state.py memory enable --share git` ([[Architecture and Shared State]]).
 

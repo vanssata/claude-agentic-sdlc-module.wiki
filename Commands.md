@@ -17,7 +17,7 @@ The same commands in Claude Code and Codex. Each is a skill under `<home>/skills
 | `/rr-build-all` | `[<docs/sdlc/plans/<slug>.md>]` or `--resume` | Runs a whole programme plan as one task: parallel implementers on BALANCED, the suite once, parallel fixers as one batch, one review at the mode's tier, repeated until it passes; the pass past three failed reviews is the human's. |
 | `/rr-review` | `[B1,H1 …]` | One adversarial `ai-reviewer` pass at the mode's tier — BALANCED in guarded, STRONG in full, security-focused when domain = 2, in light only when `close` reports a red fact. With finding ids: a scoped re-review of those findings. |
 | `/rr-ship` | `[--abandon]` | `state.py close` measures the two facts, applies the mode table, archives the task or, in full mode, requests your approval. Writes the commit message body and suggests the commit; never merges or deploys. |
-| `/rr-status` | `[--cost [flags]]` | Where the task stands in at most twenty lines; read-only and model-free. |
+| `/rr-status` | `[--cost [flags]]` | Where the task stands in at most twenty lines, opening with `waiting on you: …` or `waiting on the agent: …`; read-only and model-free. |
 
 ### `/rr-status --cost` flags
 
@@ -39,14 +39,14 @@ Installed at `<home>/skills/ai-task/state.py`. The skills call it; you call it f
 
 | Group | Commands |
 | --- | --- |
-| task | `start` (`--workflow`, `--amend --files "+<path>" --why`, `--mode … --by`, `--plan-file`, `--batch` / `--no-batch`, `--slug`), `step-done`, `steps`, `batch on / off`, `verify` (`--scope step --files a,b`, `--scope all`, `--expect fail`, `--after-fix`, `--e2e not-applicable`), `review` (`--verdict --tier --report`), `close` (`--abandon`) |
+| task | `start` (`--workflow`, `--amend --files "+<path>" --why`, `--mode … --by`, `--plan-file`, `--batch` / `--no-batch`, `--slug`), `step-done`, `steps`, `batch on / off` (`on` needs `--by`), `verify` (`--scope step --files a,b`, `--scope all`, `--expect fail`, `--after-fix`, `--e2e not-applicable`), `review` (`--verdict --tier --report`), `close` (`--abandon`) |
 | the human's gate | `approve` (`--by`, `--confirm <operation>`), `reject` (`--by --why`) |
-| measure and show | `weight` (`--files --goal --declare --json --long --mirror`), `status`, `handoff` (`--to codex` / `--to claude`, `--print`), `profile` (`--tier`, `set`, `ack`) |
-| questions and the dialog | `ask` (`--batch`), `answer`, `questions` (`--sync`), `decision` (`show`, `open`, `settle`, `fallback`), `consent` (`audit`) |
+| measure and show | `weight` (`--files --goal --declare --json --long --mirror`), `status` (`--json` has a `waiting` key), `handoff` (`--to codex` / `--to claude`, `--print`), `profile` (`--tier`, `set`, `ack`) |
+| questions and the dialog | `ask` (`--batch`), `answer` (`--via picker` / `prose`), `questions` (`--sync`), `decision` (`show`, `open` with `--kind commit / setup / install`, `settle`, `fallback`), `consent` (`audit`) |
 | hooks' channel | `event` (refuses the forgeable types) |
 | the compact record | `recall --files …`; `memory` `status`, `enable`, `disable`, `export`, `verify`, `show`, `search`, `risks`, `risk add`, `risk close`, `migrate`, `rebuild`, `cleanup`, `restore`, `pack`, `redact` |
 
-**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, any `--by <name>` verdict while the dialog is on and no pick covers it, and `update.py --apply --confirm-delete …`. `memory enable`, `disable`, `cleanup`, `pack`, `redact` and `migrate --move-logs` need the same human route: run from an agent they exit 5. Of these only `memory enable` (`[--author S] [--period P] [--index none|sqlite]`) has a dialog route, and only the one `/rr-setup` opens; `memory enable --share git|local` is for your own terminal.
+**Human-only** — refused from an agent session, allowed in your own terminal or as the dialog's pick: `approve` while a task is in flight, `profile set`, `batch on --by` and any `--by <name>` verdict while the dialog is on and no pick covers it, and `update.py --apply --confirm-delete …`. `memory enable`, `disable`, `cleanup`, `pack`, `redact` and `migrate --move-logs` need the same human route: run from an agent they exit 5. Since 4.3 `batch on --by` without a pick opens a "Batch" decision and the command you pick runs verbatim, once, in the same session (the `batch_set` event records it). `decision open --kind install --command "npx riskrails@X.Y.Z --yes"` offers an update in the dialog; it is refused with the dialog off and, as `INSTALL_DURING_TASK`, while a task is in flight. `/rr-build` and `/rr-spec` put a question through the runtime's question tool when no decision is pending and record the pick with `answer --via picker`. Of these only `memory enable` (`[--author S] [--period P] [--index none|sqlite]`) has a dialog route, and only the one `/rr-setup` opens; `memory enable --share git|local` is for your own terminal.
 
 **Exit codes you will meet:** 4 a question is pending · 5 rejected, held until the tree changes · 6 `SUITE_BUDGET` · 7 `RUNTIME_HANDOFF_PENDING`.
 

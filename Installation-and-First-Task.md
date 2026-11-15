@@ -3,21 +3,27 @@
 ## Install
 
 ```bash
-npx riskrails@4.2.0                       # detects Claude Code, Codex, or both; proposes the detected plan
-npx riskrails@4.2.0 --target codex        # auto | claude | codex | both
-npx riskrails@4.2.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
-npx riskrails@4.2.0 --codex-plan plus     # plus | pro | balanced-max
-npx riskrails@4.2.0 --context economy     # the plan's compaction window; the context guard also blocks
-npx riskrails@4.2.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
-npx riskrails@4.2.0 --dry-run             # print what would be written, write nothing
+npx riskrails@4.3.0                       # detects Claude Code, Codex, or both; proposes the detected plan
+npx riskrails@4.3.0 --target codex        # auto | claude | codex | both
+npx riskrails@4.3.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
+npx riskrails@4.3.0 --codex-plan plus     # plus | pro | balanced-max
+npx riskrails@4.3.0 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@4.3.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
+npx riskrails@4.3.0 --dry-run             # print what would be written, write nothing
 npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 
 More options: `--home <dir>` / `--codex-home <dir>` for another runtime home (the installer does not read `CLAUDE_CONFIG_DIR` or `CODEX_HOME`), `--context default`, `--statusline-context no`. From a checkout, `node bin/riskrails.js` takes the same flags.
 
-**Menus (from 4.1).** On a terminal each question — runtime, plan, Fable, context, statusline, Codex plan — is an arrow-key menu with the proposal highlighted. ↑/↓ (or k/j), Home/End or 1–9 move, Enter confirms; Esc, q or Ctrl-C stop with nothing written. Enter through every menu installs what detection proposes. A flag skips its menu; `--yes` or no terminal asks nothing; `RISKRAILS_MENU=off` (or `TERM=dumb`) brings back the typed plan question.
+**The wizard (from 4.3).** On a terminal the questions are one wizard: a stepper line, one screen per step, a one-line note on the highlighted option, the keys at the bottom. Steps: runtimes (Space toggles each; nothing checked asks again), plan, Fable (Max, Max 20x and Team Max only), context, statusline, Codex plan, review; a step a choice makes irrelevant is left out. ↑/k and ↓/j, Home/End or 1–9 move, Enter or → confirms, ←, h or Backspace goes back a step; Esc, q or Ctrl-C stop with nothing written (exit 130). A flag such as `--plan max` only pre-selects its answer: the step is still shown. Enter through every step installs what detection proposes.
 
-Pin the version: the hooks it installs see every command an agent runs. It installs the managed block, the plan's settings and limits, the five agents with their tiers baked in, the hooks, the skills, the shared tree at `<home>/riskrails/ai/` and the resolved profile; re-running it updates in place with dated backups. Node 18+ and Python 3.11+ (`python3`) are required.
+The last step is the **review**: "nothing is written until you pick Install", the text `--dry-run` prints for these choices and `same as: <command>`; then Install, Back or Cancel. Only Install writes. A box at the end names the next step (`/rr-setup` in a project) and the same command again for the next machine.
+
+The wizard does not start — the 4.2 menus and typed prompts apply — with `--yes`, with no terminal on stdin, with `RISKRAILS_MENU=off` (or `0`), with `TERM=dumb`, with `--dry-run` and with `--uninstall`. Without a terminal and with `--yes` the output is byte for byte that of 4.2.0. Colour goes to stderr on a terminal only; `NO_COLOR` (non-empty) or `TERM=dumb` turns it off.
+
+Pin the version: the hooks it installs see every command an agent runs. It installs the managed block, the plan's settings and limits, the five agents with their tiers baked in, the hooks, the skills, the shared tree at `<home>/riskrails/ai/` and the resolved profile; re-running it updates in place with backups under `backups/<stamp>/`: `<date>`, or `<date>T<HHMMSS>` (then `-2`, `-3`) when that folder exists — a backup never overwrites another. Node 18+ and Python 3.11+ (`python3`) are required.
+
+**Uninstall (from 4.3).** `npx riskrails@<version> --uninstall [--target T] [--home DIR] [--codex-home DIR] [--dry-run] [--yes]` (any other flag exits 2; without a terminal it needs `--yes` or `--dry-run`, on a terminal it prints the plan and asks `[y/N]`). Nothing is deleted. Settings are edited first, after a copy to `backups/<stamp>/`: our hook entries go, `statusLine` returns to your own command, and any other key goes only where it still equals what the install wrote — each is printed as `removed: settings.json: <key>` with an `earlier:` line naming the oldest settings backup, where a value of yours the install replaced may be. Then the agents, hooks, skills and `riskrails/` move under `backups/<stamp>/`. Printed as `kept:`: changed settings keys, the Codex `config.toml` values, the plugin and every project's `.ai/`. A move that fails stops with what was done and what is left (exit 1); a second run finishes it. Exits: 0, 1, 2, 130.
 
 **Which runtimes.** `--target auto` installs for each runtime whose CLI is on `PATH`; `--target both` includes a home whose CLI is not on this shell's `PATH`. With neither CLI found it stops and tells you which `--target` to name.
 

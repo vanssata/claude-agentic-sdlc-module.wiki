@@ -10,8 +10,9 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 | a secret refused (`.env`, `secrets/`, a key, a dump) | read and write denied under `.ai/` | a test fixture goes into `allow_patterns` of `.ai/policies/path-guard.json` |
 | a control file refused (`.ai/state/`, `task.md`, `.ai/policies/*.json`, hooks) | write-protected; policies also while a task is in flight | edit them between tasks, in your own editor |
 | a git command refused | force push, protected branch, `--no-verify`, deploy, `npm publish` | exemptions in `~/.claude/hooks/ai-git-guard.json` |
-| `CONSENT_REQUIRED` | a `git commit`/`push` that was not your dialog pick | pick it in the dialog, or run it yourself |
-| `DECISION_PENDING` | a decision is open | answer the dialog, or settle it with the terminal command the message prints |
+| `CONSENT_REQUIRED` | a `git commit`/`push` that was not your dialog pick | pick it in the dialog, or run it yourself; with the dialog on the text names the dialog first (4.3) |
+| `INSTALL_DURING_TASK` | an install was offered while a task is in flight: it rewrites the hooks and skills the task runs on | close or abandon the task, then ask again |
+| `DECISION_PENDING D3 — …` | a decision is open; the statusline shows `waiting on you: D3` | answer the dialog (gone? reply in the chat, e.g. "ask me again"), or in your terminal `decision settle --id D3 --pick <n>`, or `decision fallback --id D3 --why "…"` |
 | `RUNTIME_HANDOFF_PENDING` (exit 7) | the task was handed to the other runtime | resume it there, or `handoff --to claude` |
 | `KEPT_UNREADABLE` (exit 6, from `/rr-setup --update`) | the project holds an old shape 4.x does not convert, or a kept file cannot be read | fix or remove the named file; a project older than 3.1.0 goes through 3.1.0 first ([[Updates and Adoption]]) |
 | `CONFIRM_REFUSED` (exit 5) | `--confirm-delete` or `--confirm-cleanup` ran without a human | run it in a terminal of your own |
@@ -30,6 +31,10 @@ Read the refusal first: every one names the rule and the way out. **A guard's re
 - **Claude sent a subagent to read one file.** The file is over 4 000 lines / 250 KB; `cap-large-read` refused the unbounded `Read`.
 
 ## Setup and updates
+
+- **I want to undo the install.** `npx riskrails@<version> --uninstall` (`--dry-run` first): nothing is deleted, files move under `backups/<stamp>/`, the settings keys it removes are printed; the Codex `config.toml` values stay ([[Installation and First Task]]).
+- **The installer shows no wizard.** It starts only on a terminal; `--yes`, no terminal on stdin, `RISKRAILS_MENU=off`, `TERM=dumb`, `--dry-run` and `--uninstall` use the plain prompts.
+- **I do not want the installer's colours.** `NO_COLOR=1`.
 
 - **I reinstalled the plugin; my project still follows the old rules.** A project owns its copies — run `/rr-setup --update`; `/rr-status` says when it is behind.
 - **Where does the verification command come from?** `.ai/policies/verification.md` (`verify_command`, `step_test_command`, `e2e_command`). No e2e suite? Write `e2e_command: none`.

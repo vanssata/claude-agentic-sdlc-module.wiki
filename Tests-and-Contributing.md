@@ -8,12 +8,12 @@ python3 -I -m unittest discover -s tests -p 'test_*.py'      # CI's serial oracl
 AI_E2E=1 python3 -I -m unittest discover -s tests -p test_end_to_end.py
 ```
 
-Sixty-five suites, 1423 tests, about 80 seconds in parallel (Python 3.11 or newer; CI runs 3.11 to 3.13):
+Seventy-eight suites, 1569 tests, about 85 seconds in parallel (Python 3.11 or newer; CI runs 3.11 to 3.13):
 
 - the guards against JSON fixtures for both runtimes and a golden of 1 341 recorded decisions, byte for byte, with timed cases that hold the hot path under its budget;
 - the state machine, the weight, the batch loop, the dialog contract and the documents rule;
 - the compact record and its pre-push validator;
-- the installer for every plan and `--target`, the Codex agent renderer and the `config.toml` merge against a fixture full of third-party settings;
+- the installer for every plan and `--target`, its wizard (a pty run), `--uninstall` and the backup stamps, the Codex agent renderer and the `config.toml` merge against a fixture full of third-party settings;
 - `/rr-setup --update` against projects scaffolded from the oldest shipped templates and edited by hand, and the regenerate fixtures; a fixture file ignored by git fails a test;
 - an end-to-end run that installs both runtimes into scratch directories, drives one task through the guards from Claude and then from Codex, and proves both see the same state.
 

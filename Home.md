@@ -1,13 +1,13 @@
 # RiskRails
 
-**Version 4.2.0** · runtimes: Claude Code | Codex · license MIT · [release v4.2.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.2.0)
+**Version 4.3.0** · runtimes: Claude Code | Codex · license MIT · [release v4.3.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.3.0)
 
 **Let an AI agent work on your legacy production code without the agent widening its own scope, reading a production secret, force-pushing or deploying.**
 
 **RiskRails** (`riskrails`) is a plugin for **Claude Code and Codex**, built for codebases with undocumented business rules, old workarounds and behaviour customers rely on today. Each change is **weighed** on six axes and runs in one of three modes — light, guarded, full — so a typo fix stays a one-line edit and a payment change gets a written plan, an adversarial review and a human's approval. Risky actions are stopped by a hook, not by a polite request in a prompt.
 
 ```bash
-npx riskrails@4.2.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
+npx riskrails@4.3.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
 ```
 
 Then, in any project: `/rr-setup` once, and `/rr-build <what you want>` for every change. Coming from 3.x? Run `/rr-setup --update` in each project right after installing; [[Upgrading to 3.0]] points to the steps.
@@ -32,6 +32,7 @@ The guards have limits: read [[Known Risks]] before relying on them. What is dec
 | 4.0.1 | the first 4.0 on npm (`v4.0.0` was tagged, never published) |
 | 4.1 | the installer asks with arrow-key menus; `/rr-setup` asks its options, project memory among them, in one dialog |
 | 4.2 | the record is local by default; a long task seal fits one line again; a version bump merged to `main` is released by CI |
+| 4.3 | a user without a terminal takes a task's routine decisions from the question dialog and sees what waits on them; the installer is a step wizard with a review before it writes, and `--uninstall` |
 
 Every change: [CHANGELOG.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md).
 
@@ -56,7 +57,7 @@ The same commands in both runtimes:
 
 | Page | About |
 | --- | --- |
-| [[Installation and First Task]] | install, `/rr-setup`, a light and a full task, a batch build, the audit, the update, the bill |
+| [[Installation and First Task]] | install (the wizard), uninstall, `/rr-setup`, a light and a full task, a batch build, the audit, the update, the bill |
 | [[Upgrading to 3.0]] | the 3.0 upgrade steps (history), and the pointer to the 4.0 upgrade |
 | [[Lifecycle]] | `/rr-spec` → `/rr-plan` → `/rr-build` → `/rr-review` → `/rr-ship`; the two facts, the dialog, batch, the record |
 | [[Commands]] | every `rr-*` command and flag, and the `state.py` commands under them |
@@ -88,6 +89,8 @@ The same commands in both runtimes:
 | [docs/local-memory.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/local-memory.md) | the compact record: task ids, packages, recall, sharing through git, the pre-push check |
 | [docs/known-risks.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/known-risks.md) | what the guards do not protect against, and what to do about it |
 | [docs/faq.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/faq.md) | why something was blocked, and how to change it |
+| [docs/glossary.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/glossary.md) | the words the dialog, the statusline and `/rr-status` use, and what still needs a terminal |
+| [docs/dialog-probe.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/dialog-probe.md) | the checklist for Remote Control, the desktop app and the web — not yet filled |
 | [CHANGELOG.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md) | what changed in each release, and the upgrade notes |
 | [docs/sdlc/README.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/sdlc/README.md) | the spec → plan → build artefacts in a project |
 | [ROADMAP.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/ROADMAP.md) | what is decided but not built; the open rows |
