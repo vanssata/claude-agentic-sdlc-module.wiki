@@ -23,7 +23,7 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 ## 2. Build — `/rr-build`
 
 - Resumes from `.ai/state/handoff.md` when a task is in flight (`/rr-build --resume`).
-- The session implements, step by step, only inside the step's files. An edit elsewhere is refused with `SCOPE_CHANGE_REQUIRED` → `start --amend --files "+<path>" --why "…"`.
+- The session implements, step by step, only inside the step's files. An edit elsewhere is refused with `SCOPE_CHANGE_REQUIRED` → `start --amend --files "+<path>" --why "…"` (`--amend --step <id>` widens one step's files, tests or `after`, 4.4).
 - Each step runs its own tests (`verify --scope step --files a,b`); `step-done` measures what the step changed.
 - A **bugfix** shows its test failing first: `verify --scope step --files <test> --expect fail`.
 - Then the whole suite **once, to the end** (`verify --scope all`), log under `.ai/state/logs/`, read by `log-reader`; every failure fixed as **one batch**; e2e once in guarded and full.
@@ -69,6 +69,8 @@ With `.ai/policies/dialog.json` on (the default), the approval at close, a budge
 ```
 
 Every row becomes a step; ready rows go to parallel implementers on BALANCED (`after` serialises dependents); the suite runs once; parallel fixers take the failures as one batch; one review at the mode's tier; findings fixed; tests and review again until it passes. Batch budgets: three review rounds, eight suite runs, three parallel agents. After three failed reviews the next verdict is yours.
+
+**Standing lessons (4.4).** `/rr-build-all` copies the lessons template to `docs/sdlc/specs/<slug>.lessons.md`, adds one row per step and a totals row before `/rr-ship`; `/rr-spec` reads the last lessons file before its first question. A fixer writes its test first and reports `failing_before:`. A wrong step is widened in place with `start --amend --step <id> … --why`, which only adds. The planner greps `tests/` and `tests/fixtures/` for every text a row changes and puts each hit into that row's files.
 
 ## The record
 

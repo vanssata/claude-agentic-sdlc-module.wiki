@@ -3,13 +3,13 @@
 ## Install
 
 ```bash
-npx riskrails@4.3.0                       # detects Claude Code, Codex, or both; proposes the detected plan
-npx riskrails@4.3.0 --target codex        # auto | claude | codex | both
-npx riskrails@4.3.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
-npx riskrails@4.3.0 --codex-plan plus     # plus | pro | balanced-max
-npx riskrails@4.3.0 --context economy     # the plan's compaction window; the context guard also blocks
-npx riskrails@4.3.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
-npx riskrails@4.3.0 --dry-run             # print what would be written, write nothing
+npx riskrails@4.4.0                       # detects Claude Code, Codex, or both; proposes the detected plan
+npx riskrails@4.4.0 --target codex        # auto | claude | codex | both
+npx riskrails@4.4.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
+npx riskrails@4.4.0 --codex-plan plus     # plus | pro | balanced-max
+npx riskrails@4.4.0 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@4.4.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
+npx riskrails@4.4.0 --dry-run             # print what would be written, write nothing
 npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 

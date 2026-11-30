@@ -53,4 +53,4 @@ A question, not a change. The deliverable is an answer with evidence.
 
 ## Where the spec and the programme plan fit
 
-`/rr-spec` and the programme plan from `/rr-plan` come before a task when the work needs a written intent and design first. Each plan row then becomes one task through `/rr-plan` + `/rr-build`, or the whole plan one task through `/rr-build-all`. The workflow kind is still named per row.
+`/rr-spec` and the programme plan from `/rr-plan` come before a task when the work needs a written intent and design first. Each plan row then becomes one task through `/rr-plan` + `/rr-build`, or the whole plan one task through `/rr-build-all`. The workflow kind is still named per row. Since 4.4 `/rr-spec` reads the policies and the last lessons file first and can refine an existing spec, `/rr-plan` revises an existing plan, and `/rr-build-all` keeps a lessons file with a row per step.

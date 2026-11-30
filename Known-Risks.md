@@ -1,6 +1,6 @@
 # Known Risks
 
-What 4.3 knowingly does not protect against, each with why it stays and what to do. The full entries are in [docs/known-risks.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/known-risks.md); a project's own open findings are listed by `state.py memory risks`.
+What 4.4 knowingly does not protect against, each with why it stays and what to do. The full entries are in [docs/known-risks.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/known-risks.md); a project's own open findings are listed by `state.py memory risks`.
 
 | Risk | In one line | What to do |
 | --- | --- | --- |
