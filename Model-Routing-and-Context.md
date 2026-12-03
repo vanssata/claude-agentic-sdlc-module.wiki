@@ -9,7 +9,7 @@ The tiers are the contract; the models are the implementation. Prompts name tier
 | STRONG | `opus`, high | Sol, high | the full review, security review, `architect` in `/rr-spec` |
 | EXPERT | Fable 5.1 [1m] on `architect` (Max); Opus without Fable | Astra | what STRONG could not settle |
 
-**The session implements** — Opus 5.5 [1m] at `medium` on Max, `opusplan` on Pro, Sol on Codex. Expensive tiers run one at a time, on a named trigger.
+**The session implements, or the workers you chose (4.6)** — Opus 5.5 [1m] at `medium` on Max, `opusplan` on Pro, Sol on Codex. Expensive tiers run one at a time, on a named trigger.
 
 ## Claude Code plans
 
@@ -17,7 +17,7 @@ The tiers are the contract; the models are the implementation. Prompts name tier
 | --- | --- | --- | --- | --- |
 | `pro`, `team-pro` | `opusplan` at medium | opus high | opus high, pinned | model window; 300 000 with economy |
 | `max`, `team-max` | Opus 5.5 [1m] at medium | opus high | opus xhigh; `architect` on `fable[1m]` xhigh | ~967k; 800 000 with economy |
-| `max20` | as max | | EXPERT twice per task without asking | as max |
+| `ultra` (alias `max20`) | as max | | EXPERT twice per task without asking | as max |
 | `balanced-max` | Opus 5.5 (200k) | opus high | opus high, no Fable | ~167k |
 
 `--fable no` leaves `architect` on the Opus session. Team seats: Standard → `team-pro`, Premium → `team-max`.
@@ -26,11 +26,13 @@ The tiers are the contract; the models are the implementation. Prompts name tier
 
 | Plan | Session | Threads | STRONG | EXPERT |
 | --- | --- | --- | --- | --- |
-| `plus` | Sol medium | 3 | Sol high | Astra high |
-| `pro` | Sol high | 6 | Sol high | Astra xhigh, twice per task |
+| `free`, `go`, `plus` | Sol medium | 3 (`free`: 1) | Sol high | Astra high |
+| `pro-100`, `pro-200`, `pro-500`, `business` | Sol high | 6 | Sol high | Astra xhigh, twice per task |
 | `balanced-max` | Sol high | 6 | Sol high | Astra high |
 
 The plan is read from `~/.codex/auth.json`; `--codex-plan` overrides. A Codex agent file's model beats the model asked for at spawn, so the `ai-reviewer` file pins STRONG — a guarded review on Codex runs on Sol, where Claude Code runs it on Sonnet.
+
+**Workers (4.6).** How many run at once comes from the project's level, else the plan's: `low` 2, `medium` 4, `xhigh` 6, `max` the runtime's limit. Codex Free has no workers.
 
 ## The runtime gate
 

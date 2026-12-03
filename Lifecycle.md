@@ -17,19 +17,19 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 - Names the files, runs `state.py recall --files …` for what the record already knows about them.
 - Runs `state.py weight`: six axes, seven lines, a verdict ([[Weight and Modes]]).
 - Collects **every question the plan depends on now** (`state.py ask --batch`); answers come in the conversation or on the `[Answer]:` lines of `task.md`.
-- Shapes the plan by the mode: **light** inline; **guarded** in plan mode, which you accept; **full** written, with `architect` on STRONG when the design is open.
+- Shapes the plan by the mode: **light** inline; **guarded** in plan mode, which you accept; **full** written, also in plan mode (4.6), with `architect` on STRONG when the design is open.
 - `state.py start` registers the task and **arms the scope guard**.
 
 ## 2. Build — `/rr-build`
 
 - Resumes from `.ai/state/handoff.md` when a task is in flight (`/rr-build --resume`).
-- The session implements, step by step, only inside the step's files. An edit elsewhere is refused with `SCOPE_CHANGE_REQUIRED` → `start --amend --files "+<path>" --why "…"` (`--amend --step <id>` widens one step's files, tests or `after`, 4.4).
+- `/rr-build` asks who implements (4.6): the session, step by step, or parallel workers on BALANCED, one per step, on steps that share no file. Either way only inside the step's files. An edit elsewhere is refused with `SCOPE_CHANGE_REQUIRED` → `start --amend --files "+<path>" --why "…"` (`--amend --step <id>` widens one step's files, tests or `after`, 4.4).
 - Each step runs its own tests (`verify --scope step --files a,b`); `step-done` measures what the step changed.
 - A **bugfix** shows its test failing first: `verify --scope step --files <test> --expect fail`.
 - Then the whole suite **once, to the end** (`verify --scope all`), log under `.ai/state/logs/`, read by `log-reader`; every failure fixed as **one batch**; e2e once in guarded and full.
 - `verify` re-scores reversibility and domain from the real diff; the **mode can only rise**.
 
-**Budgets:** two whole-suite runs per task (`SUITE_BUDGET` on the third), two review passes (`REVIEW_BUDGET`). Running past one is the human's decision.
+**Budgets:** two whole-suite runs per task (`SUITE_BUDGET` on the third), two review passes (`REVIEW_BUDGET`). Running past one is the human's decision; `state.py review --unlimited --by <name>` lifts the review limit for one task (4.6).
 
 ## 3. Review — `/rr-review`
 
@@ -42,6 +42,8 @@ What `/rr-build` does from your request to the commit. Every task runs the same 
 The reviewer assumes the implementation is wrong, is bounded (≈40 / ≈80 tool calls), and returns FINDINGS + VERDICT (`pass`, `pass_with_findings`, `blockers_open`). In-scope BLOCKER and HIGH are fixed as one batch and closed by a green verify or one scoped re-review; MEDIUM and LOW go into the record (`state.py memory risk add`). `/rr-review B1,H1` runs a scoped re-review of those findings only.
 
 ## 4. Ship — `/rr-ship`
+
+Before close it offers a simplify pass, then runs the whole suite once more (4.6; `simplify: off` removes the question).
 
 `state.py close` measures, never asks:
 

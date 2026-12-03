@@ -3,19 +3,19 @@
 ## Install
 
 ```bash
-npx riskrails@4.4.0                       # detects Claude Code, Codex, or both; proposes the detected plan
-npx riskrails@4.4.0 --target codex        # auto | claude | codex | both
-npx riskrails@4.4.0 --plan max --fable no # pro | team-pro | team-max | max | max20 | balanced-max
-npx riskrails@4.4.0 --codex-plan plus     # plus | pro | balanced-max
-npx riskrails@4.4.0 --context economy     # the plan's compaction window; the context guard also blocks
-npx riskrails@4.4.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
-npx riskrails@4.4.0 --dry-run             # print what would be written, write nothing
+npx riskrails@4.6.0                       # detects Claude Code, Codex, or both; proposes the detected plan
+npx riskrails@4.6.0 --target codex        # auto | claude | codex | both
+npx riskrails@4.6.0 --plan max --fable no # pro | team-pro | team-max | max | ultra | balanced-max
+npx riskrails@4.6.0 --codex-plan plus     # free | go | plus | pro-100 | pro-200 | pro-500 | business | balanced-max
+npx riskrails@4.6.0 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@4.6.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
+npx riskrails@4.6.0 --dry-run             # print what would be written, write nothing
 npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 
 More options: `--home <dir>` / `--codex-home <dir>` for another runtime home (the installer does not read `CLAUDE_CONFIG_DIR` or `CODEX_HOME`), `--context default`, `--statusline-context no`. From a checkout, `node bin/riskrails.js` takes the same flags.
 
-**The wizard (from 4.3).** On a terminal the questions are one wizard: a stepper line, one screen per step, a one-line note on the highlighted option, the keys at the bottom. Steps: runtimes (Space toggles each; nothing checked asks again), plan, Fable (Max, Max 20x and Team Max only), context, statusline, Codex plan, review; a step a choice makes irrelevant is left out. ↑/k and ↓/j, Home/End or 1–9 move, Enter or → confirms, ←, h or Backspace goes back a step; Esc, q or Ctrl-C stop with nothing written (exit 130). A flag such as `--plan max` only pre-selects its answer: the step is still shown. Enter through every step installs what detection proposes.
+**The wizard (from 4.3).** On a terminal the questions are one wizard: a stepper line, one screen per step, a one-line note on the highlighted option, the keys at the bottom. Steps: runtimes (Space toggles each; nothing checked asks again), plan, Fable (Max, Ultra and Team Max only), context, statusline, Codex plan, review; a step a choice makes irrelevant is left out. ↑/k and ↓/j, Home/End or 1–9 move, Enter or → confirms, ←, h or Backspace goes back a step; Esc, q or Ctrl-C stop with nothing written (exit 130). A flag such as `--plan max` only pre-selects its answer: the step is still shown. Enter through every step installs what detection proposes.
 
 The last step is the **review**: "nothing is written until you pick Install", the text `--dry-run` prints for these choices and `same as: <command>`; then Install, Back or Cancel. Only Install writes. A box at the end names the next step (`/rr-setup` in a project) and the same command again for the next machine.
 
@@ -26,6 +26,8 @@ Pin the version: the hooks it installs see every command an agent runs. It insta
 **Uninstall (from 4.3).** `npx riskrails@<version> --uninstall [--target T] [--home DIR] [--codex-home DIR] [--dry-run] [--yes]` (any other flag exits 2; without a terminal it needs `--yes` or `--dry-run`, on a terminal it prints the plan and asks `[y/N]`). Nothing is deleted. Settings are edited first, after a copy to `backups/<stamp>/`: our hook entries go, `statusLine` returns to your own command, and any other key goes only where it still equals what the install wrote — each is printed as `removed: settings.json: <key>` with an `earlier:` line naming the oldest settings backup, where a value of yours the install replaced may be. Then the agents, hooks, skills and `riskrails/` move under `backups/<stamp>/`. Printed as `kept:`: changed settings keys, the Codex `config.toml` values, the plugin and every project's `.ai/`. A move that fails stops with what was done and what is left (exit 1); a second run finishes it. Exits: 0, 1, 2, 130.
 
 **Which runtimes.** `--target auto` installs for each runtime whose CLI is on `PATH`; `--target both` includes a home whose CLI is not on this shell's `PATH`. With neither CLI found it stops and tells you which `--target` to name.
+
+**Plan names (from 4.6).** Max 20x is `ultra`; `max20` still works. `--codex-plan pro` is refused, because a ChatGPT login does not say which Pro it is: name `pro-100`, `pro-200` or `pro-500`.
 
 **The plugin route.** `/plugin install riskrails` carries the skills and hooks only — run `npx` as well. With the plugin alone there is no `ai-reviewer` agent. The plugin route and the npm route are separate copies: reinstall both if you use both.
 

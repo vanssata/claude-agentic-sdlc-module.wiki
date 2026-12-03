@@ -72,6 +72,20 @@ A closed task's who, what, how and why travel as a compact record. Files mode (d
 
 For a local record the pre-push hook exits 0 and `memory verify --fresh-clone` exits 2; `--range` and `--tree` (the CI form) still validate what the checked commits carry. A task seal that changed many files fits one line again (4.2, #74): `memory export` keeps the longest prefix of `changes` that fits and records `changes_truncated` and `truncated`; a line over the limit for another field is shortened with `state.py memory redact <rid> --field <field>`. Details: [docs/local-memory.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/local-memory.md).
 
+## Storage modes (4.5)
+
+`.ai/policies/storage.json` says where the record lives and what git sees. Without the file nothing changes. The current task, the session and your decisions are never tracked.
+
+| Mode | Store | What git sees |
+| --- | --- | --- |
+| `files-local` | files | the project knowledge |
+| `files-shared-light` | files | the knowledge and topic questions |
+| `files-shared-full` | files | the knowledge and the record |
+| `db-local` | `.ai/local/riskrails.sqlite3` | the project knowledge |
+| `db-shared` | the same file, synced to PostgreSQL | the knowledge and topic questions |
+
+`state.py storage migrate --to <mode> --apply` (yours) moves the originals into `.ai/local/backup/` and deletes nothing.
+
 ## The two adapters
 
 Claude Code and Codex differ in four places, each handled once:

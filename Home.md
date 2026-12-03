@@ -1,13 +1,13 @@
 # RiskRails
 
-**Version 4.4.0** · runtimes: Claude Code | Codex · license MIT · [release v4.4.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.4.0)
+**Version 4.6.0** · runtimes: Claude Code | Codex · license MIT · [release v4.6.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.6.0)
 
 **Let an AI agent work on your legacy production code without the agent widening its own scope, reading a production secret, force-pushing or deploying.**
 
 **RiskRails** (`riskrails`) is a plugin for **Claude Code and Codex**, built for codebases with undocumented business rules, old workarounds and behaviour customers rely on today. Each change is **weighed** on six axes and runs in one of three modes — light, guarded, full — so a typo fix stays a one-line edit and a payment change gets a written plan, an adversarial review and a human's approval. Risky actions are stopped by a hook, not by a polite request in a prompt.
 
 ```bash
-npx riskrails@4.4.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
+npx riskrails@4.6.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
 ```
 
 Then, in any project: `/rr-setup` once, and `/rr-build <what you want>` for every change. Coming from 3.x? Run `/rr-setup --update` in each project right after installing; [[Upgrading to 3.0]] points to the steps.
@@ -34,6 +34,8 @@ The guards have limits: read [[Known Risks]] before relying on them. What is dec
 | 4.2 | the record is local by default; a long task seal fits one line again; a version bump merged to `main` is released by CI |
 | 4.3 | a user without a terminal takes a task's routine decisions from the question dialog and sees what waits on them; the installer is a step wizard with a review before it writes, and `--uninstall` |
 | 4.4 | the lessons of the 4.3 build go into the base workflow: a wrong step is widened in place with `start --amend --step`, `/rr-build-all` keeps a standing lessons file, and the model's own pick is recorded as its own |
+| 4.5 | five storage modes: the record in files or in one SQLite database, local or shared through PostgreSQL |
+| 4.6 | you choose who implements, the session or parallel workers; planning in plan mode; a simplify pass before close; the current Claude and ChatGPT plan names |
 
 Every change: [CHANGELOG.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md).
 

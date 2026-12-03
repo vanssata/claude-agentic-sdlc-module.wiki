@@ -16,9 +16,9 @@ Under the skill: `skills/project-update/update.py <root>` (dry run), `--apply`, 
 
 ## Shared vs project-owned
 
-The shared tree (policies, agent contracts, templates; 25 files) is read from the home unless the project keeps its own copy under `.ai/` — then it overrides and stops receiving updates; `<home>/riskrails/ai-path <path>` prints which copy applies.
+The shared tree (policies, agent contracts, templates; 27 files) is read from the home unless the project keeps its own copy under `.ai/` — then it overrides and stops receiving updates; `<home>/riskrails/ai-path <path>` prints which copy applies.
 
-Project-owned: `.ai/project/*.md`, `weight.project.json` (with the generated `weight.md` beside it), `dialog.json`, `path-guard.json`, `verification.md`, `testing.md`, `coding.md`, `safety.md`, `security.md`, `memory.json` (once memory is enabled), `.ai/AGENTS.md`, `.ai/rules/`, `.ai/VERSION`, `.ai/state/`, `.ai/reports/`, `.ai/memory/`, `docs/sdlc/` and the managed block. `.ai/reports/` and `.ai/memory/` are local (git-ignored) by default.
+Project-owned: `.ai/project/*.md`, `weight.project.json` (with the generated `weight.md` beside it), `dialog.json`, `path-guard.json`, `verification.md`, `testing.md`, `coding.md`, `safety.md`, `security.md`, `memory.json` (once memory is enabled), `storage.json` and `workers.json` (once you chose them), `.ai/AGENTS.md`, `.ai/rules/`, `.ai/VERSION`, `.ai/state/`, `.ai/reports/`, `.ai/memory/`, `docs/sdlc/` and the managed block. `.ai/reports/` and `.ai/memory/` are local (git-ignored) by default.
 
 ## How a file is updated
 
@@ -42,6 +42,10 @@ Project-owned: `.ai/project/*.md`, `weight.project.json` (with the generated `we
 **From 4.2 to 4.3.** No migration, schema still 12. The update replaces an unedited `.ai/policies/coding.md` with the new template (three lines on what a function is); an edited copy waits for you (`regenerate?`). Install backups of the home go to `backups/<date>/`, and a second one of a day to `backups/<date>T<HHMMSS>/` (then `-2`, `-3`) instead of sharing the first one's folder.
 
 **Upgrading to 4.4.0.** `npx riskrails@4.4.0` brings the spec and lessons templates and the skills; `/rr-setup --update` brings the new `.ai/policies/testing.md` (a pty test waits for its output with a timeout, never a sleep), and an edited copy waits for you.
+
+**Upgrading to 4.5.0.** `/rr-setup --update` brings the new `.ai/policies/safety.md`; an edited copy waits for you. Switching to a database mode is your choice ([[Architecture and Shared State]]).
+
+**Upgrading to 4.6.0.** `npx riskrails@4.6.0`; on Codex pick your Pro tier. A script that passes `--codex-plan pro` must name `pro-100`, `pro-200` or `pro-500`. A task in flight keeps running without workers.
 
 **The record is local (4.2).** The update appends `.ai/memory/` and `.ai/reports/` to `.gitignore` of an existing project (unless the negations are already there) and prints a hint. Files git already tracks stay tracked until you untrack them (`git rm -r --cached --ignore-unmatch .ai/memory .ai/reports`, yours to run), or you keep sharing with `state.py memory enable --share git` ([[Architecture and Shared State]]).
 

@@ -1,6 +1,6 @@
 # Agents
 
-Five agents, each a template under `agents/` that the installer renders with the plan's model and effort for its tier (`~/.claude/agents/*.md`; `~/.codex/agents/*.toml` with model, effort and `sandbox_mode = "read-only"` pinned). **None of them writes code: the main session implements.** Each exists for a job the session should not do in its own context — reading a lot, judging a lot, or arguing against the session's own work.
+Five agents, each a template under `agents/` that the installer renders with the plan's model and effort for its tier (`~/.claude/agents/*.md`; `~/.codex/agents/*.toml` with model, effort and `sandbox_mode = "read-only"` pinned). **None of them writes code: the main session implements, or the workers you chose.** Each exists for a job the session should not do in its own context — reading a lot, judging a lot, or arguing against the session's own work.
 
 | Agent | Tier | Spawned by | Returns |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Five agents, each a template under `agents/` that the installer renders with the
 | `ai-reviewer` | BALANCED in guarded, STRONG in full (on Codex the file pins STRONG); ~40 / ~80 tool calls | `/rr-review` and `/rr-build-all`, one per pass; in light only on a red fact | `## FINDINGS` (BLOCKER, HIGH, MEDIUM, LOW, INFO with `file:line`, repro, `in_scope`), `## EXAMINED AND CLEAN`, `## VERDICT` |
 | `architect` | STRONG in `/rr-spec`; EXPERT on `fable[1m]` at `xhigh` on Max, `opus` `high` on Pro | `/rr-spec`, `/rr-plan` for a full-mode plan whose design is open | a design document with ≥ 2 alternatives and tradeoffs, and an ordered plan with a verification criterion per step |
 
-Batch-build implementers and fixers are not plugin agents: `general-purpose` subagents on BALANCED (Claude Code) or an unnamed spawn (Codex), briefed with one step's files, tests and the `implementer.md` contract; none of them calls `state.py`.
+Batch-build implementers and fixers, and the workers `/rr-build` starts when you choose them (4.6), are not plugin agents: `general-purpose` subagents on BALANCED (Claude Code) or an unnamed spawn (Codex), briefed with one step's files, tests and the `implementer.md` contract; none of them calls `state.py`.
 
 ## Output contracts
 
