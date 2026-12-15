@@ -1,15 +1,31 @@
 # Installation and First Task
 
-## Install
+## Google Antigravity with Gemini
+
+From a RiskRails 4.8.0 checkout or extracted npm package, use Python 3.11+ and the Antigravity CLI.
 
 ```bash
-npx riskrails@4.6.0                       # detects Claude Code, Codex, or both; proposes the detected plan
-npx riskrails@4.6.0 --target codex        # auto | claude | codex | both
-npx riskrails@4.6.0 --plan max --fable no # pro | team-pro | team-max | max | ultra | balanced-max
-npx riskrails@4.6.0 --codex-plan plus     # free | go | plus | pro-100 | pro-200 | pro-500 | business | balanced-max
-npx riskrails@4.6.0 --context economy     # the plan's compaction window; the context guard also blocks
-npx riskrails@4.6.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
-npx riskrails@4.6.0 --dry-run             # print what would be written, write nothing
+agy plugin validate . --json
+agy plugin install .
+agy plugin list --json
+```
+
+Look for eight skills and one hook group. The loader can warn about files for other clients. It reads the root `hooks.json`. Open the project in Antigravity and run `/rr-status` or `/rr-setup` for a new project. Use `--runtime gemini` in both scaffold commands to create `GEMINI.md` and `.gemini/`.
+
+Antigravity uses a fresh native subagent with `ai/agents/reviewer.md` for reviews. The RiskRails dialog recorder, pending-decision hook and explicit handoff targets are limited to Claude Code and Codex. Run approvals, commits and pushes in a human terminal.
+
+The state command recognizes `GEMINI_CLI`. Gemini support runs through Antigravity. A standalone Gemini CLI extension is outside this release. See [installation and limits](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/installation.md#google-antigravity-with-gemini) for custom paths, worktrees and removal.
+
+## Claude Code and Codex
+
+```bash
+npx riskrails@4.8.0                       # detects Claude Code, Codex, or both; proposes the detected plan
+npx riskrails@4.8.0 --target codex        # auto | claude | codex | both
+npx riskrails@4.8.0 --plan max --fable no # pro | team-pro | team-max | max | ultra | balanced-max
+npx riskrails@4.8.0 --codex-plan plus     # free | go | plus | pro-100 | pro-200 | pro-500 | business | balanced-max
+npx riskrails@4.8.0 --context economy     # the plan's compaction window; the context guard also blocks
+npx riskrails@4.8.0 --statusline own      # keep your own statusline command (default: the plugin's two-line statusline)
+npx riskrails@4.8.0 --dry-run             # print what would be written, write nothing
 npx -y riskrails@latest --yes             # update in place, keeping the recorded plan
 ```
 

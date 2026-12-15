@@ -1,6 +1,6 @@
 # Commands
 
-The same commands in Claude Code and Codex. Each is a skill under `<home>/skills/`, and every one drives `state.py`, the deterministic state machine.
+Claude Code, Codex and Google Antigravity share eight commands. Each is a skill under `<home>/skills/`, and every one drives `state.py`, the deterministic state machine.
 
 ## The `rr-*` skills
 
@@ -17,7 +17,11 @@ The same commands in Claude Code and Codex. Each is a skill under `<home>/skills
 | `/rr-build-all` | `[<docs/sdlc/plans/<slug>.md>]` or `--resume` | Runs a whole programme plan as one task: parallel implementers on BALANCED, the suite once, parallel fixers as one batch, one review at the mode's tier, repeated until it passes; keeps a lessons file `docs/sdlc/specs/<slug>.lessons.md`; the pass past three failed reviews is the human's. |
 | `/rr-review` | `[B1,H1 …]` | One adversarial `ai-reviewer` pass at the mode's tier — BALANCED in guarded, STRONG in full, security-focused when domain = 2, in light only when `close` reports a red fact. With finding ids: a scoped re-review of those findings. |
 | `/rr-ship` | `[--abandon]` | Offers a simplify pass (4.6), then `state.py close` measures the two facts, applies the mode table, archives the task or, in full mode, requests your approval. Writes the commit message body and suggests the commit; never merges or deploys. |
-| `/rr-status` | `[--cost [flags]]` | Where the task stands in at most twenty lines, opening with `waiting on you: …` or `waiting on the agent: …`; read-only and model-free. |
+| `/rr-status` | `[--routing] [--cost [flags]]` | Where the task stands in at most twenty lines, opening with `waiting on you: …` or `waiting on the agent: …`; read-only and model-free. |
+
+### `/rr-status --routing`
+
+Show each installed plan, model and effort by tier, even with no task in flight. You can combine this with `--cost`.
 
 ### `/rr-status --cost` flags
 
@@ -56,6 +60,10 @@ Installed at `<home>/skills/ai-task/state.py`. The skills call it; you call it f
 **Since 4.6.** `choice` records the workers, research and simplify picks for a task or a topic. `review --unlimited --by <name>` lifts the review limit for one task once the passes are spent; it is yours, and an unattended run cannot use it. `start --plan-doc PATH` stores the approved plan with the task.
 
 **Exit codes you will meet:** 4 a question is pending · 5 rejected, held until the tree changes · 6 `SUITE_BUDGET` · 7 `RUNTIME_HANDOFF_PENDING`.
+
+### Project notes
+
+Use `state.py note search` to find previous decisions and `state.py note status` to inspect the local store. Only a human can bind or unbind feedback. [Notes and recovery](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/notes.md) covers import, verification and export.
 
 ## Other tools
 

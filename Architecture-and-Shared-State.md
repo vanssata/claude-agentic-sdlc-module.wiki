@@ -1,6 +1,6 @@
 # Architecture and Shared State
 
-How the pieces fit: the installed home, a project's `.ai/`, the state, the two runtime adapters.
+How the pieces fit: the installed home, a project's `.ai/`, the state, the runtime adapters.
 
 ## Three layers
 
@@ -57,7 +57,7 @@ Task ids are `T-YYYY-MM-DD-HHMM-<slug>`.
 
 ## Cross-runtime handoff
 
-One `.ai/` tree serves both runtimes. `state.py handoff --to codex` (or `--to claude`) hands the task over and prints the resume command; until the other runtime resumes it, every state change from elsewhere exits 7 `RUNTIME_HANDOFF_PENDING`. `tests/test_end_to_end.py` drives one task through both runtimes over one tree.
+The project shares one `.ai/` tree across clients. Antigravity and Gemini sessions use the `antigravity` runtime. `state.py handoff --to codex` (or `--to claude`) hands the task over and prints the resume command; until the other runtime resumes it, every state change from elsewhere exits 7 `RUNTIME_HANDOFF_PENDING`. `tests/test_end_to_end.py` drives one task through both runtimes over one tree.
 
 ## The compact record
 

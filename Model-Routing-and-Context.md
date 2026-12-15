@@ -1,5 +1,7 @@
 # Model Routing and Context
 
+Google Antigravity manages model selection, scheduling, context and dialogs for Gemini. The profiles below apply to Claude Code and Codex.
+
 The tiers are the contract; the models are the implementation. Prompts name tiers — FAST, BALANCED, STRONG, EXPERT — and the installed profile says which model each tier is on your plan and runtime: `state.py profile --tier STRONG`, or `/rr-status` for all four.
 
 | Tier | Claude Code | Codex | Does |
@@ -10,6 +12,12 @@ The tiers are the contract; the models are the implementation. Prompts name tier
 | EXPERT | Fable 5.1 [1m] on `architect` (Max); Opus without Fable | Astra | what STRONG could not settle |
 
 **The session implements, or the workers you chose (4.6)** — Opus 5.5 [1m] at `medium` on Max, `opusplan` on Pro, Sol on Codex. Expensive tiers run one at a time, on a named trigger.
+
+## Check the active profiles
+
+Run `/rr-status --routing` in a RiskRails project. It reads each runtime’s `riskrails/profile.json` and lists the model and effort for FAST, BALANCED, STRONG and EXPERT.
+
+When the strongest model differs from STRONG, `/rr-spec` and `/rr-plan` can ask which one should design the change. The project setting is `architect` in `.ai/policies/workers.json`. Its default is `ask`.
 
 ## Claude Code plans
 

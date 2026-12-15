@@ -1,6 +1,6 @@
 # Upgrading to 3.0
 
-> **Historical page.** Today's version is 4.6.0. To upgrade now, install 4.x and run `/rr-setup --update` in each project right away; a project last updated before 3.1.0 goes through 3.1.0 first (`npx riskrails@3.1.0`, `/rr-setup --update`, then 4.x and `/rr-setup --update` again) — see [CHANGELOG 4.0.0](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md) and [[Updates and Adoption]]. The README has the steps under "Upgrade to 4.0". What follows is how 3.0 was done; the migrations it mentions no longer exist in 4.x.
+> **Historical page.** Today's version is 4.8.0. To upgrade now, install 4.x and run `/rr-setup --update` in each project right away; a project last updated before 3.1.0 goes through 3.1.0 first (`npx riskrails@3.1.0`, `/rr-setup --update`, then 4.x and `/rr-setup --update` again) — see [CHANGELOG 4.0.0](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md) and [[Updates and Adoption]]. The README has the steps under "Upgrade to 4.0". What follows is how 3.0 was done; the migrations it mentions no longer exist in 4.x.
 
 3.0 renames the plugin from `claude-agentic` to `riskrails`, replaces the risk tiers with the weight and the three modes, replaces the `/ai-*` and `/sdlc-*` commands with `/rr-*`, ports the guards to one Python process, and moves the task state to `.ai/state/state.json`. Step by step, in this order:
 

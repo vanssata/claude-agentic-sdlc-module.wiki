@@ -3,19 +3,20 @@
 ## Tests
 
 ```bash
-python3 -I tests/run_suite.py --serial test_guard_characterization.TestTimed --serial test_dialog_gate.TestGateFastPath
+python3 -I tests/run_suite.py --serial test_guard_characterization.TestTimed --serial test_dialog_gate.TestGateFastPath --serial test_statusline_task.TestStatuslineTask.test_cost_with_100_decisions --serial test_rr_store.TestTimed --serial test_ai_path_guard.TestAiPathGuard.test_11_a_padded_line_cannot_outrun_the_hook_timeout --serial test_ai_path_guard.TestAiPathGuard.test_22c_the_store_patterns_are_timed --serial test_note_store.TestTimed
 python3 -I -m unittest discover -s tests -p 'test_*.py'      # CI's serial oracle, same test ids
 AI_E2E=1 python3 -I -m unittest discover -s tests -p test_end_to_end.py
 ```
 
-85 suites, 1637 tests, about 85 seconds in parallel (Python 3.11 or newer; CI runs 3.11 to 3.13):
+The parallel suite covers the following areas on Python 3.11 and newer.
 
-- the guards against JSON fixtures for both runtimes and a golden of 1 341 recorded decisions, byte for byte, with timed cases that hold the hot path under its budget;
+- Antigravity event mapping, plugin validation and runtime discovery with Google session markers,
+- the guards against Claude Code and Codex fixtures and a golden of 1 341 recorded decisions, byte for byte, with timed cases that hold the hot path under its budget;
 - the state machine, the weight, the batch loop, the dialog contract and the documents rule;
 - the compact record and its pre-push validator;
 - the installer for every plan and `--target`, its wizard (a pty run), `--uninstall` and the backup stamps, the Codex agent renderer and the `config.toml` merge against a fixture full of third-party settings;
 - `/rr-setup --update` against projects scaffolded from the oldest shipped templates and edited by hand, and the regenerate fixtures; a fixture file ignored by git fails a test;
-- an end-to-end run that installs both runtimes into scratch directories, drives one task through the guards from Claude and then from Codex, and proves both see the same state.
+- an end-to-end run that installs Claude Code and Codex into scratch directories, drives one task through the guards from Claude and then from Codex, and proves both see the same state.
 
 No suite reads or writes the developer's real `~/.claude` or `~/.codex`.
 

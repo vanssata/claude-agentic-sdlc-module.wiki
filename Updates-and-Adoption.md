@@ -47,6 +47,8 @@ Project-owned: `.ai/project/*.md`, `weight.project.json` (with the generated `we
 
 **Upgrading to 4.6.0.** `npx riskrails@4.6.0`; on Codex pick your Pro tier. A script that passes `--codex-plan pro` must name `pro-100`, `pro-200` or `pro-500`. A task in flight keeps running without workers.
 
+**Upgrading from 4.6 to 4.8.0.** Run `npx riskrails@4.8.0` for each runtime and `/rr-setup --update` in each project. Review changed hooks in Codex with `/hooks`. Check the installed profiles with `/rr-status --routing`. Notes are optional and stay in the primary checkout under `.ai/local/`, even when task history is shared.
+
 **The record is local (4.2).** The update appends `.ai/memory/` and `.ai/reports/` to `.gitignore` of an existing project (unless the negations are already there) and prints a hint. Files git already tracks stay tracked until you untrack them (`git rm -r --cached --ignore-unmatch .ai/memory .ai/reports`, yours to run), or you keep sharing with `state.py memory enable --share git` ([[Architecture and Shared State]]).
 
 ## Schema

@@ -1,24 +1,26 @@
 # RiskRails
 
-**Version 4.6.0** · runtimes: Claude Code | Codex · license MIT · [release v4.6.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.6.0)
+**Version 4.8.0** · runtimes: Claude Code | Codex | Google Antigravity · license MIT · [release v4.8.0](https://github.com/vanssata/claude-agentic-sdlc-module/releases/tag/v4.8.0)
 
 **Let an AI agent work on your legacy production code without the agent widening its own scope, reading a production secret, force-pushing or deploying.**
 
-**RiskRails** (`riskrails`) is a plugin for **Claude Code and Codex**, built for codebases with undocumented business rules, old workarounds and behaviour customers rely on today. Each change is **weighed** on six axes and runs in one of three modes — light, guarded, full — so a typo fix stays a one-line edit and a payment change gets a written plan, an adversarial review and a human's approval. Risky actions are stopped by a hook, not by a polite request in a prompt.
+**RiskRails** (`riskrails`) is a plugin for **Claude Code, Codex and Google Antigravity with Gemini**, built for codebases with undocumented business rules, old workarounds and behaviour customers rely on today. Each change is **weighed** on six axes and runs in one of three modes — light, guarded, full — so a typo fix stays a one-line edit and a payment change gets a written plan, an adversarial review and a human's approval. Risky actions are stopped by a hook, not by a polite request in a prompt.
 
 ```bash
-npx riskrails@4.6.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
+npx riskrails@4.8.0   # detects Claude Code, Codex or both (Node 18+, Python 3.11+)
 ```
+
+For [Antigravity with Gemini](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/installation.md#google-antigravity-with-gemini), run `agy plugin install .` from the 4.8.0 release directory.
 
 Then, in any project: `/rr-setup` once, and `/rr-build <what you want>` for every change. Coming from 3.x? Run `/rr-setup --update` in each project right after installing; [[Upgrading to 3.0]] points to the steps.
 
 ## What you get
 
-- **Guards, not guidelines.** One hook on every tool call refuses an edit outside the task's files, a read of a production secret, a force push, a push to a protected branch, a deploy command, `npm publish`. No agent merges or deploys; a commit, a push or an approval runs only as the command you picked in the runtime's own dialog, verbatim, once — or you run it yourself.
+- **Guards, not guidelines.** A hook on matched tool calls refuses an edit outside the task's files, a read of a production secret, a force push, a push to a protected branch, a deploy command, `npm publish`. No agent merges or deploys; a commit, a push or an approval runs only as the command you picked in the runtime's own dialog, verbatim, once — or you run it yourself.
 - **Weight, not ceremony.** Scope, reversibility and coverage are measured from the tree; behaviour, domain and novelty are declared with evidence. The sum picks the mode, the mode picks who plans, who reviews and whether you sign off. The mode only rises during a task; lowering it is yours.
 - **Deterministic gates.** `state.py` measures and refuses; no model decides whether a step stayed in scope, whether the suite is green on this tree, or whether a budget is spent. Every decision is in a journal a human can read.
 - **Cheap by default.** Readers on the cheapest model, the session on the one that thinks, the top tier only on a named trigger, one short always-loaded file per runtime. `/rr-status --cost` shows where the tokens went, at zero model cost.
-- **One `.ai/` tree for both runtimes.** Start a task in Claude Code and finish it in Codex; the knowledge base, the policies and the task state are shared. The record of every closed task stays on your machine by default and travels through git only when you opt in.
+- **One shared `.ai/` tree.** Start a task in Claude Code and finish it in Codex; the knowledge base, the policies and the task state are shared. The record of every closed task stays on your machine by default and travels through git only when you opt in.
 
 Tuned for **one developer who knows the codebase**, on a Claude Pro, Max or Team plan, or a ChatGPT Plus or Pro plan, following the [AI-native SDLC playbook](https://claude.com/blog/the-ai-native-sdlc-playbook).
 
@@ -36,12 +38,15 @@ The guards have limits: read [[Known Risks]] before relying on them. What is dec
 | 4.4 | the lessons of the 4.3 build go into the base workflow: a wrong step is widened in place with `start --amend --step`, `/rr-build-all` keeps a standing lessons file, and the model's own pick is recorded as its own |
 | 4.5 | five storage modes: the record in files or in one SQLite database, local or shared through PostgreSQL |
 | 4.6 | you choose who implements, the session or parallel workers; planning in plan mode; a simplify pass before close; the current Claude and ChatGPT plan names |
+| 4.8 | Google Antigravity with Gemini, local project notes, a choice of architect model and `/rr-status --routing` for Claude Code and Codex |
 
 Every change: [CHANGELOG.md](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/CHANGELOG.md).
 
 ## Use
 
-The same commands in both runtimes:
+Run `/rr-status --routing` before starting a task to check the installed plans. [Project notes](https://github.com/vanssata/claude-agentic-sdlc-module/blob/main/docs/notes.md) carry feedback across worktrees. Only feedback you bind becomes a rule.
+
+The eight shared skills work across all three clients.
 
 | You want to | Run |
 | --- | --- |
